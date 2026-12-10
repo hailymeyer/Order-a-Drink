@@ -9,7 +9,14 @@
     ratingDelayMin: 15,        // minutes after pickup before guests are asked for a rating
     // Paste your Firebase web config here (see SETUP.md). Leave as null for DEMO mode
     // (demo mode only syncs between tabs of the same browser on one device).
-    firebase: null
+    firebase:  {
+  apiKey: "AIzaSyCc67mw8-POfYdeazLQvY7hIqMetNm-Nt0",
+  authDomain: "basement-bar-56d72.firebaseapp.com",
+  projectId: "basement-bar-56d72",
+  storageBucket: "basement-bar-56d72.firebasestorage.app",
+  messagingSenderId: "580270829614",
+  appId: "1:580270829614:web:9677efc88b1ddc57b06fbf"
+}
     /* firebase: {
       apiKey: "…",
       authDomain: "…",

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1d17">
+<title>The Basement Bar — Order a drink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, festive house-party bar — a host's handwritten menu card by firelight
+   IDEA: a printed holiday cocktail menu, each drink a little illustrated card
+   PICTURE: illustrated glasses glowing on deep evergreen
+   COLOUR/TYPE: evergreen night, brass gold, cranberry accent; Young Serif + Figtree
+   LAYOUT: one column on phones, card grids, sheets slide up from the bottom */
+:root{--bg:#0e1d17;--bg2:#15291f;--card:#1a3126;--line:#2c4a3b;--ink:#f6efe2;--mute:#b9c4b8;--gold:#e5bd5f;--red:#d8354a;--green:#5fbf7f}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#1f3d2f,transparent),var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:999px;background:var(--gold);color:#1b1407;font-weight:800;font-size:17px}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn[disabled]{opacity:.45}
+.hidden{display:none!important}
+.stars{color:var(--mute);font-size:14px;white-space:nowrap}.stars .on{color:var(--gold)}.stars .off{color:#3d5a4b}.stars.none{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
+.brand{font-family:"Young Serif",serif;font-size:20px;color:var(--gold);display:flex;align-items:center;gap:8px}
+.who{font-size:14px;color:var(--mute);text-align:right}.who button{color:var(--gold);text-decoration:underline;padding:6px 0}
+.demo{background:#3a2a10;color:#f5d58a;font-size:13px;text-align:center;padding:6px 12px}
+</style>
+<div id="demoBar" class="demo hidden">Demo mode: orders only sync between tabs on this device. Add your Firebase settings to go live.</div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5L12 14.6 7.1 17.2l.9-5.5-4-3.9 5.6-.8z" fill="#e5bd5f"/></svg><span id="barName">The Basement Bar</span></div>
+    <div class="who hidden" id="who">Ordering as <b id="whoName"></b><br><button id="changeName">Change name</button></div>
+  </header>
+</div>
+
+<!-- WELCOME -->
+<style>
+.welcome{padding:10px 0 40px;display:grid;gap:26px}
+.hero{display:flex;justify-content:center;align-items:flex-end;gap:0;height:min(46vh,300px)}
+.hero svg{width:34%;max-width:190px;height:auto;filter:drop-shadow(0 18px 26px rgba(0,0,0,.4))}
+.hero svg:nth-child(2){width:40%;max-width:220px;margin:0 -6%;z-index:1}
+.welcome h1{font-size:clamp(34px,9vw,52px);text-align:center}
+.welcome p{color:var(--mute);text-align:center;margin:8px auto 0;max-width:34ch}
+.namebox{display:grid;gap:12px;max-width:420px;width:100%;margin:0 auto}
+.namebox label{font-weight:600}
+.namebox input{font:inherit;font-size:18px;min-height:54px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}
+</style>
+<main class="wrap welcome" id="welcome">
+  <div class="hero" id="hero"></div>
+  <div><h1>Welcome to the bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready downstairs.</p></div>
+  <form class="namebox" id="nameForm">
+    <label for="nameInput">What's your name?</label>
+    <input id="nameInput" autocomplete="given-name" maxlength="30" placeholder="So the bartender knows who it's for" required>
+    <button class="btn" type="submit">See the menu</button>
+  </form>
+</main>
+
+<!-- MENU -->
+<style>
+.menu{display:none}
+.menu.on{display:block}
+.myorders{display:grid;gap:12px;margin:6px 0 22px}
+.ord{border-radius:18px;padding:16px 18px;background:var(--card);border:1.5px solid var(--line);display:grid;gap:10px}
+.ord.ready{border-color:var(--gold);background:linear-gradient(135deg,#3b3112,#1a3126 70%);animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 6px rgba(229,189,95,.18)}}
+.ord-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ord-h h3{font-size:21px}.ord-h small{color:var(--mute);white-space:nowrap}
+.ord-items{color:var(--mute);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.steps div{height:6px;border-radius:3px;background:#2f4b3d}.steps div.on{background:var(--gold)}
+.steplbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)}
+.steplbl span.on{color:var(--ink);font-weight:600}
+.sec{margin:26px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sec h2{font-size:28px}.sec span{color:var(--mute);font-size:14px}
+.sec.xmas h2{color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.feat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px 14px;text-align:left;display:grid;gap:4px;align-content:start;transition:transform .15s}
+.card:active{transform:scale(.97)}
+.card.feat{background:linear-gradient(180deg,#3a1820,#1a3126 62%);border-color:#5a2a33}
+.card .art{aspect-ratio:1;display:grid;place-items:center}.card .art svg{width:88%;height:auto}
+.card h3{font-size:18px}.card p{margin:0;font-size:13px;color:var(--mute)}
+.badge{justify-self:start;font-size:11px;font-weight:800;color:#2a1a05;background:var(--gold);border-radius:999px;padding:2px 9px;letter-spacing:.02em}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin:30px 0 0}
+</style>
+<main class="wrap menu" id="menu">
+  <section class="myorders" id="myOrders" aria-live="polite"></section>
+  <div class="sec xmas"><h2>Christmas features</h2><span>Only this weekend</span></div>
+  <div class="grid feat" id="featGrid"></div>
+  <div class="sec"><h2>Craft cocktails</h2><span>House classics</span></div>
+  <div class="grid" id="craftGrid"></div>
+  <p class="foot" id="alertsRow"></p>
+  <p class="foot">Please drink responsibly — water and soft drinks are always free at the bar.</p>
+</main>
+
+<!-- CART BUTTON -->
+<style>
+.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(18px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,transparent);z-index:5;display:flex;justify-content:center}
+.cartbar .btn{width:100%;max-width:520px;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.cartbar .count{background:#1b1407;color:var(--gold);border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 8px}
+</style>
+<div class="cartbar hidden" id="cartBar"><button class="btn" id="openCart"><span>Review order</span><span class="count" id="cartCount">0</span></button></div>
+
+<!-- SHEETS -->
+<style>
+.scrim{position:fixed;inset:0;background:rgba(3,8,6,.66);z-index:10;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{background:var(--bg2);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:14px 22px calc(22px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s;border-top:1.5px solid var(--line)}
+.scrim.on .sheet{transform:none}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:26px;border:1.5px solid var(--line)}}
+.grab{width:44px;height:5px;border-radius:3px;background:#3d5a4b;margin:0 auto 8px}
+.x{float:right;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:22px;line-height:1}
+.d-art{width:min(62vw,250px);margin:0 auto;display:block}.d-art svg{width:100%;height:auto;display:block}
+.d-name{font-size:clamp(30px,8vw,40px);text-align:center;margin-top:4px}
+.d-tag{text-align:center;color:var(--gold);font-weight:600;margin:6px 0 0}
+.d-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{font-size:13px;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute)}
+.chip.warn{border-color:#7a5a20;color:#f5d58a}
+.d-desc{font-size:17px;margin:0 0 16px}
+.d-rate{text-align:center;margin-bottom:18px}
+.qtyrow{display:flex;gap:12px;align-items:center}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;height:50px}
+.stepper button{width:48px;height:48px;font-size:24px}.stepper output{min-width:28px;text-align:center;font-weight:800;font-size:18px}
+.qtyrow .btn{flex:1}
+.c-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.c-row svg{width:56px;height:56px}.c-row b{font-family:"Young Serif",serif;font-weight:400;font-size:18px}
+.c-row .stepper{height:42px}.c-row .stepper button{width:40px;height:40px}
+.note{width:100%;font:inherit;font-size:16px;margin:16px 0;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:70px}
+.sheet h2{font-size:28px;margin:6px 0 10px}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+.rate-row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rate-row svg{width:52px;height:52px}
+.starpick{display:flex;gap:2px;margin-top:2px}
+.starpick button{font-size:32px;width:44px;height:44px;color:#3d5a4b;line-height:1}
+.starpick button.on{color:var(--gold)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:20;width:min(92vw,480px);background:var(--ink);color:#13201a;border-radius:18px;padding:14px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);transition:transform .3s;display:grid;gap:2px}
+.toast.on{transform:translate(-50%,0)}.toast b{font-size:17px}
+.toast.gold{background:var(--gold);color:#1b1407}
+</style>
+<div class="scrim" id="detail" role="dialog" aria-modal="true" aria-labelledby="dName"><div class="sheet" id="detailSheet"></div></div>
+<div class="scrim" id="cart" role="dialog" aria-modal="true" aria-label="Your order"><div class="sheet" id="cartSheet"></div></div>
+<div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+<script src="common.js"></script>
+<script>
+{
+const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
+const $ = s => document.querySelector(s);
+const byId = Object.fromEntries(MENU.map(d => [d.id, d]));
+const FAST = /[?&]fast\b/.test(location.search);           // ?fast = 15-second rating delay for testing
+const RATE_MS = FAST ? 15000 : CONFIG.ratingDelayMin * 60000;
+
+/* ---- guest state kept on this phone ---- */
+const KEY = "bb_guest";
+let me = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } })() ||
+  { id: "u" + Math.random().toString(36).slice(2, 10), name: "", orders: [], rated: {}, seen: {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} };
+let cart = {};            // drinkId -> qty
+let orders = {};          // orderId -> order (live)
+let summary = {};         // ratings by drink
+let store = null;
+
+$("#barName").textContent = CONFIG.barName;
+document.title = CONFIG.barName + " — Order a drink";
+$("#hero").innerHTML = ["peppermint-snowfall", "mistletoe-mule", "gingerbread-old-fashioned"].map(id => drinkSVG(byId[id])).join("");
+
+/* ---- screens ---- */
+function showMenu() {
+  $("#welcome").classList.add("hidden"); $("#menu").classList.add("on");
+  $("#who").classList.remove("hidden"); $("#whoName").textContent = me.name;
+  renderCartBar(); renderMenu(); renderOrders();
+}
+$("#nameForm").addEventListener("submit", e => {
+  e.preventDefault(); unlockAudio();
+  const n = $("#nameInput").value.trim(); if (!n) return;
+  me.name = n; save(); showMenu(); window.scrollTo(0, 0);
+});
+$("#changeName").addEventListener("click", () => {
+  $("#nameInput").value = me.name; $("#menu").classList.remove("on"); $("#welcome").classList.remove("hidden");
+  $("#who").classList.add("hidden"); $("#cartBar").classList.add("hidden"); $("#nameInput").focus();
+});
+
+/* ---- menu cards ---- */
+function cardHTML(d) {
+  const s = summary[d.id];
+  return `<button class="card${d.featured ? " feat" : ""}" data-id="${d.id}">
+    <div class="art">${drinkSVG(d)}</div>
+    ${d.featured ? `<span class="badge">Holiday special</span>` : ""}
+    <h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</button>`;
+}
+function renderMenu() {
+  $("#featGrid").innerHTML = MENU.filter(d => d.featured).map(cardHTML).join("");
+  $("#craftGrid").innerHTML = MENU.filter(d => !d.featured).map(cardHTML).join("");
+}
+document.addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id); });
+
+/* ---- sheets ---- */
+function openSheet(id) { $("#" + id).classList.add("on"); document.body.style.overflow = "hidden"; }
+function closeSheet(id) { $("#" + id).classList.remove("on"); document.body.style.overflow = ""; }
+["detail", "cart"].forEach(id => $("#" + id).addEventListener("click", e => { if (e.target.id === id || e.target.closest(".x")) closeSheet(id); }));
+$("#rate").addEventListener("click", e => { if (e.target.closest(".x")) closeSheet("rate"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") ["detail", "cart", "rate"].forEach(closeSheet); });
+
+let detailQty = 1;
+function openDetail(id) {
+  const d = byId[id], s = summary[id]; detailQty = 1; unlockAudio();
+  $("#detailSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button>
+    <div class="d-art">${drinkSVG(d)}</div>
+    <h2 class="d-name" id="dName">${esc(d.name)}</h2>
+    <p class="d-tag">${esc(d.tagline)}</p>
+    <div class="d-meta"><span class="chip">${esc(d.spirit)}</span>${d.notes.map(n => `<span class="chip">${esc(n)}</span>`).join("")}${d.contains ? `<span class="chip warn">Contains ${esc(d.contains.toLowerCase())}</span>` : ""}</div>
+    <p class="d-desc">${esc(d.description)}</p>
+    <div class="d-rate">${starsHTML(s?.avg, s?.n)}</div>
+    <div class="qtyrow"><div class="stepper"><button data-q="-1" aria-label="One fewer">−</button><output id="dq">1</output><button data-q="1" aria-label="One more">+</button></div>
+    <button class="btn" id="addBtn">Add to order</button></div>`;
+  $("#detailSheet").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { detailQty = Math.max(1, Math.min(6, detailQty + +b.dataset.q)); $("#dq").textContent = detailQty; });
+  $("#addBtn").onclick = () => { cart[id] = (cart[id] || 0) + detailQty; renderCartBar(); closeSheet("detail"); toast(`Added ${detailQty > 1 ? detailQty + " × " : ""}${d.name}`, "Keep browsing or review your order below."); };
+  openSheet("detail");
+}
+
+/* ---- cart ---- */
+const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+function renderCartBar() { const n = cartCount(); $("#cartCount").textContent = n; $("#cartBar").classList.toggle("hidden", !n || !$("#menu").classList.contains("on")); }
+$("#openCart").onclick = () => { renderCart(); openSheet("cart"); };
+function renderCart() {
+  const ids = Object.keys(cart).filter(k => cart[k] > 0);
+  $("#cartSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button><h2>Your order</h2>
+    ${ids.length ? ids.map(id => `<div class="c-row">${drinkSVG(byId[id])}<b>${esc(byId[id].name)}</b>
+      <div class="stepper"><button data-c="${id}" data-q="-1" aria-label="One fewer">−</button><output>${cart[id]}</output><button data-c="${id}" data-q="1" aria-label="One more">+</button></div></div>`).join("")
+      + `<textarea class="note" id="note" maxlength="140" placeholder="Anything the bartender should know? (optional — e.g. light ice)"></textarea>
+      <button class="btn red" id="submitBtn" style="width:100%">Send ${cartCount()} drink${cartCount() > 1 ? "s" : ""} to the bar</button>
+      <button class="btn ghost" id="moreBtn" style="width:100%;margin-top:10px">Add more drinks</button>`
+      : `<p class="empty">Your order is empty.</p>`}`;
+  $("#cartSheet").querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+    const id = b.dataset.c, note = $("#note")?.value || ""; cart[id] = Math.max(0, cart[id] + +b.dataset.q); if (!cart[id]) delete cart[id];
+    renderCart(); renderCartBar(); if ($("#note")) $("#note").value = note;
+  });
+  const sb = $("#submitBtn"); if (sb) sb.onclick = submitOrder;
+  const mb = $("#moreBtn"); if (mb) mb.onclick = () => closeSheet("cart");
+}
+async function submitOrder() {
+  const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  const items = []; Object.entries(cart).forEach(([id, q]) => { for (let i = 0; i < q; i++) items.push({ key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
+  const order = { guestId: me.id, guest: me.name, items, note: ($("#note").value || "").trim(), status: "new", createdAt: Date.now() };
+  try {
+    const s = await getStore(); const oid = await s.createOrder(order);
+    me.orders.push(oid); me.seen[oid] = "new"; save(); cart = {}; renderCartBar(); closeSheet("cart"); watchOrder(oid);
+    toast("Order sent!", "The bartender has it. We'll update you right here.", "gold"); chime("ok");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) { btn.disabled = false; btn.textContent = "Try again"; toast("Couldn't send your order", "Check your Wi-Fi and try again."); }
+}
+
+/* ---- live order tracking ---- */
+const STEPS = ["new", "making", "ready", "picked"];
+const STEP_LBL = ["Sent", "Being made", "Ready", "Enjoy"];
+const MSG = {
+  new: ["Sent to the bar", "The bartender has your order and will start it shortly."],
+  making: ["Your drinks are being made", "Shaking and stirring as we speak…"],
+  ready: ["Ready for pickup!", "Head down to the basement bar — your drinks are waiting."],
+  picked: ["Enjoy!", "Cheers! We'll check in a little later to see how you liked it."]
+};
+function watchOrder(oid) {
+  getStore().then(s => s.onOrder(oid, o => {
+    if (!o) return; orders[oid] = o; renderOrders();
+    const prev = me.seen[oid];
+    if (prev !== o.status) {
+      me.seen[oid] = o.status; save();
+      if (prev && o.status !== "new") {
+        const [t, b] = MSG[o.status];
+        if (o.status === "making") { toast(t, b); chime("ok"); try { navigator.vibrate?.(120); } catch (e) {} }
+        if (o.status === "ready") { toast(t, b, "gold", 9000); chime("ready"); try { navigator.vibrate?.([200, 100, 200, 100, 400]); } catch (e) {} sysNotify("Your drinks are ready! 🍸", "Head down to the basement bar to pick them up."); }
+      }
+    }
+    checkRatings();
+  }));
+}
+function renderOrders() {
+  const list = me.orders.map(id => orders[id]).filter(Boolean).filter(o => o.status !== "picked" || Date.now() - (o.pickedAt || 0) < 20 * 60000).reverse();
+  $("#myOrders").innerHTML = list.map(o => {
+    const i = STEPS.indexOf(o.status), done = o.items.filter(x => x.done).length;
+    const counts = {}; o.items.forEach(x => counts[x.name] = (counts[x.name] || 0) + 1);
+    const [t, b] = MSG[o.status];
+    return `<article class="ord ${o.status}"><div class="ord-h"><h3>${esc(t)}</h3><small>${timeAgo(o.createdAt)}</small></div>
+      <div class="ord-items">${Object.entries(counts).map(([n, c]) => (c > 1 ? c + " × " : "") + esc(n)).join(" · ")}</div>
+      <div class="steps">${STEPS.map((_, k) => `<div class="${k <= i ? "on" : ""}"></div>`).join("")}</div>
+      <div class="steplbl">${STEP_LBL.map((l, k) => `<span class="${k === i ? "on" : ""}">${l}</span>`).join("")}</div>
+      <div class="ord-items">${esc(b)}${o.status === "making" && o.items.length > 1 ? ` (${done} of ${o.items.length} done)` : ""}</div></article>`;
+  }).join("");
+}
+
+/* ---- ratings, ~15 min after pickup ---- */
+let rateOpenFor = null;
+function checkRatings() {
+  if (rateOpenFor) return;
+  const due = me.orders.map(id => orders[id]).find(o => o && o.status === "picked" && o.pickedAt && !me.rated[o.id] && Date.now() - o.pickedAt >= RATE_MS);
+  if (due) openRating(due);
+}
+setInterval(() => { checkRatings(); renderOrders(); }, FAST ? 3000 : 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRatings(); });
+function openRating(o) {
+  rateOpenFor = o.id;
+  const ids = [...new Set(o.items.map(x => x.drinkId))], picks = {};
+  $("#rateSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button>
+    <h2>How ${ids.length > 1 ? "were your drinks" : "was your drink"}, ${esc(me.name)}?</h2>
+    <p style="color:var(--mute);margin:0 0 6px">Your stars help other guests choose.</p>
+    ${ids.map(id => `<div class="rate-row">${drinkSVG(byId[id])}<div><b>${esc(byId[id].name)}</b>
+      <div class="starpick" data-d="${id}">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`).join("")}</div></div></div>`).join("")}
+    <button class="btn" id="rateSend" style="width:100%;margin-top:18px" disabled>Send rating</button>
+    <button class="btn ghost" id="rateSkip" style="width:100%;margin-top:10px">No thanks</button>`;
+  $("#rateSheet").querySelectorAll(".starpick").forEach(row => row.querySelectorAll("button").forEach(b => b.onclick = () => {
+    picks[row.dataset.d] = +b.dataset.n;
+    row.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.n <= picks[row.dataset.d]));
+    $("#rateSend").disabled = false;
+  }));
+  const finish = () => { me.rated[o.id] = true; save(); rateOpenFor = null; closeSheet("rate"); };
+  $("#rateSkip").onclick = finish;
+  $("#rateSheet .x").onclick = finish;
+  $("#rateSend").onclick = async () => {
+    const s = await getStore();
+    for (const [drinkId, stars] of Object.entries(picks)) await s.addRating({ drinkId, stars, guest: me.name, orderId: o.id, createdAt: Date.now() });
+    finish(); toast("Thanks for rating!", "Ready for another? Pick from the menu anytime.", "gold");
+  };
+  openSheet("rate"); chime("ok"); try { navigator.vibrate?.(100); } catch (e) {}
+  sysNotify("How was your drink?", "Give it a quick star rating to help other guests.");
+}
+
+/* ---- toast + alerts permission ---- */
+let tT;
+function toast(title, body, cls = "", ms = 4500) {
+  const t = $("#toast"); t.className = "toast on " + cls; t.innerHTML = `<b>${esc(title)}</b><span>${esc(body)}</span>`;
+  clearTimeout(tT); tT = setTimeout(() => t.classList.remove("on"), ms);
+}
+$("#toast").onclick = () => $("#toast").classList.remove("on");
+if ("Notification" in window && Notification.permission === "default") {
+  $("#alertsRow").innerHTML = `<button class="btn ghost" id="alertBtn">Allow alerts when my phone is locked</button>`;
+  $("#alertBtn").onclick = () => Notification.requestPermission().then(() => $("#alertsRow").innerHTML = "");
+}
+
+/* ---- start ---- */
+getStore().then(s => {
+  store = s; if (s.mode === "demo") $("#demoBar").classList.remove("hidden");
+  s.onRatings(r => { summary = ratingSummary(r); if ($("#menu").classList.contains("on")) renderMenu(); });
+  me.orders.forEach(watchOrder);
+}).catch(() => toast("Can't reach the bar right now", "Check your Wi-Fi, then refresh this page."));
+if (me.name) showMenu(); else $("#nameInput").focus();
+}
+</script>
+</body>
+</html>

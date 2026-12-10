@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bar QR sign</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Printable QR table sign — print from your browser, 2 signs per letter page */
+*{box-sizing:border-box}
+body{margin:0;background:#ddd;font-family:Figtree,sans-serif}
+.page{display:grid;gap:0;justify-items:center;padding:20px}
+.sign{width:7.5in;height:5in;background:#0e1d17;color:#f6efe2;border-radius:18px;display:grid;grid-template-columns:1fr 2.6in;align-items:center;gap:.35in;padding:.45in .5in;margin-bottom:.25in;border:3px solid #e5bd5f}
+h1{font-family:"Young Serif",serif;font-weight:400;font-size:44px;line-height:1.05;margin:0 0 10px;color:#e5bd5f}
+p{font-size:19px;margin:0 0 10px;line-height:1.35}
+small{color:#b9c4b8;font-size:14px}
+.qr{background:#fff;padding:14px;border-radius:12px;width:2.6in;height:2.6in;display:grid;place-items:center}
+.qr img,.qr canvas{width:100%!important;height:auto!important}
+.tools{text-align:center;padding:16px;font-size:15px}
+.tools input{width:min(520px,90vw);font:inherit;padding:10px;border-radius:8px;border:1px solid #999}
+@media print{body{background:#fff}.tools{display:none}.page{padding:0}.sign{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="tools">
+  <label>Guest link encoded in the QR code:<br><input id="url"></label>
+  <p>Use your browser's Print (two signs per page). Tip: print on cardstock and fold into a tent.</p>
+</div>
+<div class="page" id="page"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const guestUrl = new URL("index.html", location.href).href;
+const input = document.getElementById("url"); input.value = guestUrl;
+function draw() {
+  const page = document.getElementById("page"); page.innerHTML = "";
+  for (let i = 0; i < 2; i++) {
+    const s = document.createElement("div"); s.className = "sign";
+    s.innerHTML = `<div><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Christmas specials + craft cocktails</small></div><div class="qr"></div>`;
+    s.querySelector("b").textContent = BB.CONFIG.barName;
+    page.appendChild(s);
+    new QRCode(s.querySelector(".qr"), { text: input.value, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+  }
+}
+input.addEventListener("change", draw);
+draw();
+}
+</script>
+</body>
+</html>

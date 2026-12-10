@@ -1,0 +1,89 @@
+# The Basement Bar — setup guide
+
+Plan on about 20 minutes. Everything here is free.
+
+## What's in the folder
+
+| File | Who uses it | What it does |
+|---|---|---|
+| `index.html` | Guests (from the QR code) | Name → menu → drink details → cart → live order status → star rating |
+| `bar.html` | You, on the iPad | PIN-locked order board, recipes, check off drinks, mark picked up |
+| `common.js` | Both | Settings, guest-safe menu, drink art, database connection |
+| `sign.html` | You | Printable QR table signs (two per page) |
+| `firestore.rules` | Firebase | Database security rules |
+
+**The recipes are only in `bar.html`.** The guest page never downloads them.
+
+## 0. Try it now (demo mode, no setup)
+
+Open `index.html` and `bar.html` in two tabs **of the same browser** (served from a local web server or after step 2 below). PIN is `1225`. Orders sync between the tabs. Add `?fast` to the guest URL (`index.html?fast`) to make the rating prompt appear 15 seconds after pickup instead of 15 minutes.
+
+Demo mode can't sync between different phones. For the party you need step 1.
+
+## 1. Create the free Firebase database (this connects all the phones)
+
+1. Go to **console.firebase.google.com** → **Create a project** (name it e.g. `basement-bar`). You can turn Google Analytics off.
+2. In the left menu: **Build → Firestore Database → Create database**. Choose a US location and **Start in production mode**.
+3. Open the **Rules** tab, delete what's there, paste in the contents of `firestore.rules`, and click **Publish**.
+   (These rules allow ordering and rating until **Dec 20, 2026**, then lock the database.)
+4. Click the gear icon → **Project settings** → scroll to **Your apps** → click the **`</>`** (Web) icon → give it a nickname → **Register app**. (Skip Firebase Hosting here.)
+5. Firebase shows a `firebaseConfig = { … }` block. Copy just the `{ … }` part.
+6. Open `common.js` and replace `firebase: null` with your config, like this:
+
+```js
+firebase: {
+  apiKey: "AIza…",
+  authDomain: "basement-bar.firebaseapp.com",
+  projectId: "basement-bar",
+  storageBucket: "basement-bar.appspot.com",
+  messagingSenderId: "1234567890",
+  appId: "1:1234567890:web:abc123"
+}
+```
+
+The Firebase web key is meant to be public. The security rules are what protect the database.
+
+**While you're in `common.js`**, change `barPin` from `1225` to your own PIN. If you want, also change `barName` and `ratingDelayMin`.
+
+## 2. Put it on the web (Netlify Drop, the easiest way)
+
+1. Go to **app.netlify.com/drop** and sign up for a free account so the site stays up.
+2. Drag the whole `basement-bar` folder onto the page.
+3. You'll get a link like `https://jolly-elf-123.netlify.app`. In **Site configuration → Change site name** you can rename it to something like `smith-basement-bar`.
+4. Your two pages:
+   - Guests: `https://YOUR-SITE.netlify.app/` (this loads `index.html`)
+   - You: `https://YOUR-SITE.netlify.app/bar.html`
+
+To make changes later, edit the files and drag the folder onto the site's **Deploys** page.
+
+*(Firebase Hosting or GitHub Pages also work. Any static host is fine.)*
+
+## 3. Print the QR signs
+
+Open `https://YOUR-SITE.netlify.app/sign.html` and print it. The QR code already points at your guest page. Cardstock folded into a tent works well.
+
+## 4. Set up the iPad
+
+1. Open `…/bar.html` in Safari and enter your PIN.
+2. **Tap anywhere once.** iPads block sound until you touch the page, and this turns on the new-order chime.
+3. Optional: Share → **Add to Home Screen** for a full-screen app.
+4. In Settings, set **Display & Brightness → Auto-Lock → Never** and keep the iPad plugged in. The page also tries to keep the screen awake.
+
+## How the night works
+
+| Guest sees | You do on the iPad |
+|---|---|
+| "Sent to the bar" | A new ticket appears under **Incoming** with a chime and a red banner |
+| "Your drinks are being made" | Tap a drink name to see its recipe, or tap **Start this order**. The ticket moves to **Making** |
+| Progress, e.g. "1 of 3 done" | Tap the circle next to each drink, or **Mark this drink done** inside the recipe |
+| **"Ready for pickup!"** with a gold banner, chime and vibration | Happens on its own when the last drink is checked off |
+| "Enjoy!" | Tap **Picked up** when they collect it |
+| 15 minutes later: "How were your drinks?" with 1–5 stars | Stars appear on the guest menu and in your Recipe book |
+
+## Good to know
+
+- **Alerts show while the guest has the page open.** iPhones only allow lock-screen web notifications for sites saved to the Home Screen. If a guest locks their phone, their status updates as soon as they open the tab again. Android/Chrome guests can tap "Allow alerts when my phone is locked."
+- Guests' names and orders are saved on their phones, so if they close the tab and scan again, they can pick up where they left off.
+- **Editing drinks:** the menu cards (name, tagline, description, glass, color, garnish) are in the `MENU` list in `common.js`. The matching recipes are in the `RECIPES` list in `bar.html`. Keep the `id` the same in both.
+- **Clearing test orders before the party:** Firebase console → Firestore → delete the `orders` and `ratings` collections.
+- The PIN keeps guests from casually opening the bar screen, but it isn't real security. A tech-savvy guest who found `bar.html` could read the recipes in the page source. For a house party that's usually fine.

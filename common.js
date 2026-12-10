@@ -5,18 +5,11 @@
   /* ================== 1. SETTINGS — edit these ================== */
   const CONFIG = {
     barName: "The Basement Bar",
-    barPin: "1537",            // PIN for the bartender iPad screen (bar.html)
+    barPin: "1225",            // PIN for the bartender iPad screen (bar.html)
     ratingDelayMin: 15,        // minutes after pickup before guests are asked for a rating
     // Paste your Firebase web config here (see SETUP.md). Leave as null for DEMO mode
     // (demo mode only syncs between tabs of the same browser on one device).
-    firebase: {
-  apiKey: "AIzaSyCc67mw8-POfYdeazLQvY7hIqMetNm-Nt0",
-  authDomain: "basement-bar-56d72.firebaseapp.com",
-  projectId: "basement-bar-56d72",
-  storageBucket: "basement-bar-56d72.firebasestorage.app",
-  messagingSenderId: "580270829614",
-  appId: "1:580270829614:web:9677efc88b1ddc57b06fbf"
-}
+    firebase: null
     /* firebase: {
       apiKey: "…",
       authDomain: "…",
@@ -28,60 +21,52 @@
   };
 
   /* ================== 2. MENU — what guests see (no recipes) ================== */
+  // img: photo in the images folder. Without img, a drawn glass is used (glass/color/garnish below).
   // glass: rocks | highball | coupe | martini | flute | wine | mug
-  // garnish: orangePeel | cherry | lime | grapefruit | orangeWheel | rosemary | cinnamon | cranberries | coffee | ginger | candycane | bitters
+  // garnish: paperPlane | orangePeel | cherry | lime | grapefruit | orangeWheel | rosemary | cinnamon | cranberries | coffee | ginger | candycane | bitters
   const MENU = [
-    { id: "mistletoe-mule", featured: true, name: "Mistletoe Mule",
-      tagline: "Cranberry · ginger · fresh-cut pine",
-      description: "A frosty copper mug of tart cranberry and fiery ginger beer, brightened with lime. Finished with a rosemary sprig that smells like a fresh-cut Christmas tree and a few sugared cranberries.",
-      notes: ["Tart", "Bubbly", "Refreshing"], spirit: "Vodka",
-      glass: "mug", color: "#c8283c", garnish: ["rosemary", "cranberries"] },
-    { id: "gingerbread-old-fashioned", featured: true, name: "Gingerbread Old Fashioned",
-      tagline: "Bourbon · warm spice · orange",
-      description: "Our house bourbon stirred with a homemade gingerbread syrup of brown sugar, molasses and baking spice. Slow-sipping and spirit-forward, served over a big clear cube with an orange twist and a cinnamon stick.",
-      notes: ["Spirit-forward", "Spiced", "Rich"], spirit: "Bourbon",
-      glass: "rocks", color: "#a4561c", ice: "cube", garnish: ["orangePeel", "cinnamon"] },
-    { id: "sugarplum-sparkler", featured: true, name: "Sugarplum Sparkler",
-      tagline: "Prosecco · cranberry · orange",
-      description: "A festive flute of chilled prosecco with a blush of cranberry and a whisper of orange liqueur. Light, bright and made for a toast.",
-      notes: ["Light", "Sparkling", "Fruity"], spirit: "Sparkling wine",
-      glass: "flute", color: "#e0607a", bubbles: true, garnish: ["cranberries"] },
-    { id: "peppermint-snowfall", featured: true, name: "Peppermint Snowfall",
-      tagline: "Coffee · cream · candy cane",
-      description: "A wintry twist on the White Russian: coffee liqueur and vodka under a drift of fresh cream with a cool hint of peppermint, served in a crushed candy-cane rimmed glass. Dessert in a glass.",
-      notes: ["Creamy", "Sweet", "Minty"], spirit: "Vodka", contains: "Dairy",
-      glass: "rocks", color: "#4a2a1a", foam: "#f4ede2", rim: "candy", ice: "cube", garnish: ["candycane"] },
+    { id: "fiduciary-flurry", featured: true, name: "The Fiduciary Flurry", img: "images/fiduciary-flurry.jpg",
+      tagline: "Vanilla · white chocolate · peppermint",
+      description: "Velvety vanilla vodka and white crème de cacao shaken briskly with rich half-and-half and a crisp hint of pure peppermint. Served up in a chilled martini glass half-rimmed with crushed candy cane sugar.",
+      notes: ["Creamy", "Minty", "Dessert"], spirit: "Vanilla vodka", contains: "Dairy" },
+    { id: "prudent-man-old-fashioned", featured: true, name: "The Prudent Man Smoked Old Fashioned", img: "images/prudent-man-old-fashioned.jpg",
+      tagline: "Woodford · maple · applewood smoke",
+      description: "Woodford Reserve bourbon stirred with pure maple, rich brown sugar syrup, and aromatic black walnut and orange bitters. Poured over a crystal-clear king cube, finished with a dehydrated orange wheel and Luxardo cherry, and infused with sweet applewood smoke right before serving.",
+      notes: ["Spirit-forward", "Smoky", "Rich"], spirit: "Bourbon" },
+    { id: "deal-closers-campfire", featured: true, name: "The Deal-Closer’s Campfire", img: "images/deal-closers-campfire.jpg",
+      tagline: "Toasted marshmallow · chocolate · graham",
+      description: "Smooth Tito’s vodka and dark Myers’s rum shaken with roasted Kahlúa, toasted marshmallow syrup, and aromatic chocolate bitters. Served up in a chilled coupe half-rimmed with salted graham cracker and cocoa, and finished with a freshly torched marshmallow.",
+      notes: ["Rich", "Chocolatey", "Dessert"], spirit: "Vodka & dark rum", contains: "Dairy" },
+    { id: "cranberry-fizz", featured: true, name: "The Diversified Cranberry Fizz", img: "images/cranberry-fizz.jpg",
+      tagline: "Hendrick’s · cranberry · torched rosemary",
+      description: "Botanical Hendrick’s gin meets tart cranberry and bright lemon over house-made rosemary syrup and spiced cranberry mole bitters, shaken for a velvety foam and lifted with crisp club soda. Finished with skewered cranberries and a torched rosemary sprig.",
+      notes: ["Tart", "Herbal", "Silky foam"], spirit: "Gin", contains: "Egg white" },
 
-    { id: "old-fashioned", name: "Old Fashioned",
-      tagline: "Bourbon · bitters · orange",
-      description: "The cocktail that started it all. Bourbon, a touch of rich demerara sugar and two kinds of bitters, stirred cold and served over a large cube with an expressed orange peel and a dark cherry.",
-      notes: ["Spirit-forward", "Classic", "Smooth"], spirit: "Bourbon",
-      glass: "rocks", color: "#b5651d", ice: "cube", garnish: ["orangePeel", "cherry"] },
-    { id: "espresso-martini", name: "Espresso Martini",
-      tagline: "Fresh espresso · coffee liqueur",
-      description: "Freshly pulled espresso shaken hard with vodka and coffee liqueur until it wears a velvety crema. A pick-me-up and a nightcap in one.",
-      notes: ["Rich", "Silky", "Energizing"], spirit: "Vodka",
-      glass: "coupe", color: "#2b160d", foam: "#c49a6c", garnish: ["coffee"] },
-    { id: "penicillin", name: "Penicillin",
-      tagline: "Scotch · honey · ginger · smoke",
-      description: "A modern classic. Blended Scotch shaken with lemon and honey-ginger syrup, then crowned with a float of smoky Islay whisky. Sweet, tart, spicy and smoky in every sip.",
-      notes: ["Balanced", "Smoky", "Zesty"], spirit: "Scotch",
-      glass: "rocks", color: "#d9a441", ice: "cube", garnish: ["ginger"] },
-    { id: "paloma", name: "Paloma",
-      tagline: "Tequila · grapefruit · salt",
-      description: "Mexico's favorite highball. Blanco tequila with fresh-squeezed grapefruit and lime, a pinch of salt, and a long pour of soda over ice. Crisp, tart and dangerously easy.",
-      notes: ["Crisp", "Tart", "Bubbly"], spirit: "Tequila",
-      glass: "highball", color: "#f2a08f", bubbles: true, rim: "salt", ice: "cubes", garnish: ["grapefruit"] },
-    { id: "whiskey-sour", name: "Whiskey Sour",
-      tagline: "Bourbon · lemon · silky foam",
-      description: "Bourbon and fresh lemon shaken into a silky, cloud-like foam and finished with aromatic bitters dotted on top. Bright, smooth and perfectly balanced.",
-      notes: ["Tart", "Silky", "Classic"], spirit: "Bourbon", contains: "Egg white",
-      glass: "coupe", color: "#e8b54a", foam: "#fbf3df", garnish: ["bitters"] },
-    { id: "aperol-spritz", name: "Aperol Spritz",
-      tagline: "Aperol · prosecco · orange",
-      description: "Bittersweet orange Aperol topped with bubbly prosecco and a splash of soda over plenty of ice. A lighter, lower-proof sipper.",
-      notes: ["Bittersweet", "Light", "Sparkling"], spirit: "Aperitivo",
-      glass: "wine", color: "#f26b1d", bubbles: true, ice: "cubes", garnish: ["orangeWheel"] }
+    { id: "paper-plane", name: "Paper Plane",
+      tagline: "Bourbon · Aperol · Grand Marnier",
+      description: "Bourbon, bittersweet Aperol, and rich Grand Marnier shaken briskly with fresh-squeezed lemon juice and aromatic Angostura bitters for a bright, citrus-forward balance of warm oak and bitter orange. Served up in a chilled coupe with a dehydrated orange wheel and a miniature paper plane clipped to the rim.",
+      notes: ["Bittersweet", "Citrusy", "Balanced"], spirit: "Bourbon",
+      glass: "coupe", color: "#e8862e", garnish: ["orangeWheel", "paperPlane"] },
+    { id: "bees-knees", name: "Bee’s Knees", img: "images/bees-knees.jpg",
+      tagline: "Hendrick’s · lemon · honey",
+      description: "Crisp Hendrick’s botanical gin shaken briskly with fresh-squeezed lemon juice and rich honey for a bright, silky balance of citrus and floral sweetness. Served over a crystal-clear king cube in a rocks glass and finished with a dehydrated lemon wheel on the rim.",
+      notes: ["Bright", "Floral", "Silky"], spirit: "Gin" },
+    { id: "gold-rush", name: "Gold Rush", img: "images/gold-rush.jpg",
+      tagline: "Honey-finished bourbon · lemon",
+      description: "Green River Honey Finished Bourbon shaken briskly with fresh-squeezed lemon juice and a touch of honey for a bright, silky balance of warm oak, real honey, and zippy citrus. Served over a crystal-clear king cube in a rocks glass and finished with a dehydrated lemon wheel on the rim.",
+      notes: ["Bright", "Honeyed", "Smooth"], spirit: "Bourbon" },
+    { id: "el-diablo", name: "El Diablo", img: "images/el-diablo.jpg",
+      tagline: "Tequila · black raspberry · ginger",
+      description: "Crisp blanco tequila and fresh-squeezed lime juice layered over ice with lush Chambord black raspberry liqueur and topped with fiery ginger beer. Served tall in a highball glass and finished with a fresh lime wheel and raspberry.",
+      notes: ["Fruity", "Spicy", "Bubbly"], spirit: "Tequila" },
+    { id: "french-75", name: "French 75", img: "images/french-75.jpg",
+      tagline: "Gin · lemon · Champagne",
+      description: "Crisp Hendrick’s botanical gin shaken briskly with fresh-squeezed lemon juice and pure simple syrup, topped with chilled Brut Champagne. Served in a sparkling flute and finished with a fragrant, hand-expressed lemon twist.",
+      notes: ["Sparkling", "Crisp", "Elegant"], spirit: "Gin & Champagne" },
+    { id: "paloma", name: "Paloma", img: "images/paloma.jpg",
+      tagline: "Tequila · pink grapefruit · sea salt",
+      description: "Crisp blanco tequila and fresh-squeezed lime juice built over ice in a flaky sea-salt-rimmed highball glass and topped with sparkling pink grapefruit soda. Finished with a fresh ruby grapefruit wedge and lime wheel.",
+      notes: ["Crisp", "Tart", "Bubbly"], spirit: "Tequila" }
   ];
 
   /* ================== 3. DRINK ILLUSTRATIONS (inline SVG) ================== */
@@ -120,11 +105,13 @@
       case "coffee": return [[-10, 0], [0, -2], [10, 0]].map(([dx, dy]) => `<ellipse cx="${60+dx}" cy="${y+dy}" rx="4" ry="2.8" fill="#3a1f10"/><line x1="${60+dx-3}" y1="${y+dy}" x2="${60+dx+3}" y2="${y+dy}" stroke="#1a0d06" stroke-width=".8"/>`).join("");
       case "ginger": return `<rect x="${x-9}" y="${y-9}" width="16" height="12" rx="3" fill="#f1d37a" stroke="#c9a23f" stroke-width="1.5" transform="rotate(-12 ${x} ${y})"/>`;
       case "candycane": return `<g transform="translate(${x-4} ${y-28})"><path d="M4 36 V10 a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 36 V10 a8 8 0 0 1 16 0" fill="none" stroke="#d62a3c" stroke-width="5" stroke-dasharray="4 4" stroke-linecap="round"/></g>`;
+      case "paperPlane": return `<g transform="translate(${x-62} ${y-24}) rotate(-12)"><path d="M0 10 L30 0 L12 16 Z" fill="#fff" stroke="#8a948f" stroke-width="1.2"/><path d="M12 16 L30 0 L16 20 Z" fill="#e3e7e5" stroke="#8a948f" stroke-width="1.2"/></g>`;
       case "bitters": return [[-14, 0], [-4, 1], [6, -1], [15, 1]].map(([dx, dy]) => `<circle cx="${60+dx}" cy="${y+dy}" r="2.2" fill="#8c1b1b"/>`).join("");
     }
     return "";
   }
   function drinkSVG(d) {
+    if (d.img) return `<img class="dimg" src="${d.img}" alt="${d.name.replace(/"/g, "&quot;")}" loading="lazy">`;
     const g = GLASS[d.glass] || GLASS.rocks, id = "g" + (++svgN);
     const [x1, x2, ry] = g.rim, isMug = d.glass === "mug";
     const liquid = isMug ? "" :
@@ -133,22 +120,21 @@
       (d.ice === "cube" ? `<rect x="44" y="${g.top - 4}" width="30" height="28" rx="4" fill="#fff" opacity=".22" stroke="#fff" stroke-opacity=".5"/>` : "") +
       (d.ice === "cubes" ? `<rect x="46" y="${g.top + 4}" width="18" height="16" rx="3" fill="#fff" opacity=".2" transform="rotate(12 55 ${g.top + 12})"/><rect x="58" y="${g.top + 24}" width="18" height="16" rx="3" fill="#fff" opacity=".2" transform="rotate(-10 67 ${g.top + 32})"/>` : "") +
       (d.bubbles ? [0, 1, 2, 3, 4, 5].map(k => `<circle cx="${50 + (k * 7) % 22}" cy="${g.top + 12 + k * 9}" r="${1.2 + (k % 2)}" fill="#fff" opacity=".55"/>`).join("") : "");
-    const stem = g.stem ? `<path d="M58 ${g.stem} L58 104 L62 104 L62 ${g.stem} Z" fill="#fff" opacity=".35"/><ellipse cx="60" cy="106" rx="20" ry="4" fill="#fff" opacity=".35"/>` : "";
+    const stem = g.stem ? `<path d="M58 ${g.stem} L58 104 L62 104 L62 ${g.stem} Z" fill="#cfd8d4" opacity=".9"/><ellipse cx="60" cy="106" rx="20" ry="4" fill="#cfd8d4"/>` : "";
     const mugBody = isMug ? `<path d="M84 54 Q104 54 102 74 Q100 92 81 92" fill="none" stroke="url(#${id}c)" stroke-width="7"/><path d="${g.d}" fill="url(#${id}c)"/><rect x="30" y="38" width="56" height="8" rx="3" fill="#e9f3f7" opacity=".85"/><path d="M40 60 Q42 85 40 100" stroke="#fff" stroke-width="3" opacity=".35" fill="none"/>` : "";
     const rimDeco = d.rim === "salt" ? Array.from({ length: 12 }, (_, k) => `<circle cx="${x1 + 3 + k * ((x2 - x1 - 6) / 11)}" cy="${ry + 2 + (k % 2)}" r="1.4" fill="#fff"/>`).join("")
       : d.rim === "candy" ? Array.from({ length: 12 }, (_, k) => `<circle cx="${x1 + 3 + k * ((x2 - x1 - 6) / 11)}" cy="${ry + 2}" r="2.2" fill="${k % 2 ? "#fff" : "#d62a3c"}"/>`).join("") : "";
     const gx = x2 - 6, gy = ry - 2;
     const garn = (d.garnish || []).map((k, i) => garnishSVG(k, gx - i * 16, k === "coffee" || k === "bitters" ? g.top + 3 : gy - i * 4, i)).join("");
-    return `<svg viewBox="0 0 120 120" role="img" aria-label="${d.name}" xmlns="http://www.w3.org/2000/svg">
+    return `<svg class="dimg" viewBox="0 0 120 120" role="img" aria-label="${d.name}" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(d.color, .25)}"/><stop offset="1" stop-color="${shade(d.color, -.35)}"/></linearGradient>
 <linearGradient id="${id}c" x1="0" x2="1"><stop offset="0" stop-color="#7a3a17"/><stop offset=".45" stop-color="#e59a5c"/><stop offset="1" stop-color="#8f4a1f"/></linearGradient>
 <radialGradient id="${id}r" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${d.color}" stop-opacity=".45"/><stop offset="1" stop-color="${d.color}" stop-opacity="0"/></radialGradient>
 <clipPath id="${id}k"><path d="${g.d}"/></clipPath></defs>
-<circle cx="60" cy="66" r="58" fill="url(#${id}r)"/>
-<ellipse cx="60" cy="111" rx="34" ry="4" fill="#000" opacity=".25"/>
+<rect width="120" height="120" fill="#fff"/><ellipse cx="60" cy="111" rx="30" ry="3.5" fill="#000" opacity=".08"/>
 ${stem}${mugBody}
-${isMug ? "" : `<g clip-path="url(#${id}k)">${liquid}</g><path d="${g.d}" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
-<path d="M${x1 + 8} ${ry + 8} Q${x1 + 10} ${(ry + 100) / 2} ${x1 + 12} ${Math.min(96, ry + 50)}" stroke="#fff" stroke-width="3" opacity=".3" fill="none" stroke-linecap="round"/>`}
+${isMug ? "" : `<g clip-path="url(#${id}k)">${liquid}</g><path d="${g.d}" fill="#eef3f1" fill-opacity=".35" stroke="#9aa8a2" stroke-width="1.6"/>
+<path d="M${x1 + 8} ${ry + 8} Q${x1 + 10} ${(ry + 100) / 2} ${x1 + 12} ${Math.min(96, ry + 50)}" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`}
 ${rimDeco}${garn}</svg>`;
   }
 

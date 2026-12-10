@@ -9,6 +9,7 @@ Plan on about 20 minutes. Everything here is free.
 | `index.html` | Guests (from the QR code) | Name → menu → drink details → cart → live order status → star rating |
 | `bar.html` | You, on the iPad | PIN-locked order board, recipes, check off drinks, mark picked up |
 | `common.js` | Both | Settings, guest-safe menu, drink art, database connection |
+| `images/` | Both | Drink photos shown on the menu cards and recipe cards |
 | `sign.html` | You | Printable QR table signs (two per page) |
 | `firestore.rules` | Firebase | Database security rules |
 
@@ -84,6 +85,8 @@ Open `https://YOUR-SITE.netlify.app/sign.html` and print it. The QR code already
 
 - **Alerts show while the guest has the page open.** iPhones only allow lock-screen web notifications for sites saved to the Home Screen. If a guest locks their phone, their status updates as soon as they open the tab again. Android/Chrome guests can tap "Allow alerts when my phone is locked."
 - Guests' names and orders are saved on their phones, so if they close the tab and scan again, they can pick up where they left off.
-- **Editing drinks:** the menu cards (name, tagline, description, glass, color, garnish) are in the `MENU` list in `common.js`. The matching recipes are in the `RECIPES` list in `bar.html`. Keep the `id` the same in both.
+- **Editing drinks:** the menu cards (name, tagline, description, photo) are in the `MENU` list in `common.js`. The matching recipes are in the `RECIPES` list in `bar.html`. Keep the `id` the same in both.
+- **Photos:** each drink's `img` points to a file in `images/`. Square JPEGs about 560×560 px work best. Paper Plane has no photo yet, so it uses a drawn glass. To add one, upload `images/paper-plane.jpg` and add `img: "images/paper-plane.jpg",` to the Paper Plane entry in `common.js`.
+- **Uploading to GitHub:** include the `images` folder. Dragging the folder into GitHub's upload page keeps it as a folder.
 - **Clearing test orders before the party:** Firebase console → Firestore → delete the `orders` and `ratings` collections.
 - The PIN keeps guests from casually opening the bar screen, but it isn't real security. A tech-savvy guest who found `bar.html` could read the recipes in the page source. For a house party that's usually fine.

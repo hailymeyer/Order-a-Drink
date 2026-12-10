@@ -24,6 +24,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--gold);color:#1b1407;font-weight:800}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}.btn.green{background:var(--green);color:#08170f}
 .hidden{display:none!important}
+.dimg{display:block;background:#fff;border-radius:14px;object-fit:cover;aspect-ratio:1}
 .stars{color:var(--mute);font-size:14px;white-space:nowrap}.stars .on{color:var(--gold)}.stars .off{color:#3d5a4b}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -109,19 +110,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .scrim.on .side{transform:none}
 .x{float:right;width:48px;height:48px;border-radius:50%;background:var(--card);font-size:24px}
 .r-head{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;align-items:center;margin:8px 0 14px}
-.r-head svg{width:130px;height:130px}
+.r-head .dimg{width:130px;height:130px}
 .r-head h2{font-size:32px}.r-head p{margin:6px 0 0;color:var(--mute)}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .facts span{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
 .side h3{font-size:20px;color:var(--gold);margin:18px 0 8px}
 .ing{list-style:none;margin:0;padding:0}
-.ing li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:19px}
+.ing li{display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:19px}
 .ing b{color:var(--gold);text-align:right;white-space:nowrap}
-.how{margin:0;padding-left:24px;font-size:18px}.how li{padding:5px 0}
+.how{margin:0;padding-left:24px;font-size:18px}.how li{padding:5px 0}.how b{color:var(--gold)}
 .prep{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--mute)}
 .book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .book button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:left;display:grid;gap:2px}
-.book svg{width:64px;height:64px}.book b{font-family:"Young Serif",serif;font-weight:400;font-size:17px}
+.book .dimg{width:72px;height:72px}.book b{font-family:"Young Serif",serif;font-weight:400;font-size:17px}
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
@@ -134,49 +135,85 @@ const byId = Object.fromEntries(MENU.map(d => [d.id, d]));
 
 /* ===== RECIPES — bartender only (guests never load this page) ===== */
 const RECIPES = {
-  "mistletoe-mule": { method: "Build", glass: "Copper mug", ice: "Crushed or cubed, filled to top",
-    ing: [["2 oz", "Vodka"], ["1½ oz", "Cranberry juice"], ["½ oz", "Fresh lime juice"], ["¼ oz", "Simple syrup (optional, if cranberry is unsweetened)"], ["3 oz", "Ginger beer, to top"]],
-    steps: ["Fill a copper mug with ice.", "Add vodka, cranberry juice, lime juice and simple syrup.", "Top with ginger beer and give one gentle stir from the bottom.", "Garnish with a rosemary sprig and 3 sugared cranberries on a pick."],
-    garnish: "Rosemary sprig + sugared cranberries" },
-  "gingerbread-old-fashioned": { method: "Stir", glass: "Rocks", ice: "1 large cube",
-    ing: [["2 oz", "Bourbon"], ["¼ oz", "Gingerbread syrup"], ["2 dashes", "Angostura bitters"], ["1 dash", "Orange bitters"]],
-    steps: ["Add bourbon, gingerbread syrup and both bitters to a mixing glass.", "Fill with ice and stir 25–30 seconds until well chilled.", "Strain over a large cube in a rocks glass.", "Express an orange peel over the top, drop it in, and add a cinnamon stick."],
-    garnish: "Orange peel + cinnamon stick",
-    prep: "Gingerbread syrup (makes ~1½ cups): simmer 1 cup water, 1 cup brown sugar, 1 tbsp molasses, 1 tsp ground ginger, ½ tsp cinnamon, ¼ tsp nutmeg and a pinch of clove for 10 min. Cool, strain through a coffee filter, refrigerate." },
-  "sugarplum-sparkler": { method: "Build", glass: "Champagne flute", ice: "None",
-    ing: [["½ oz", "Orange liqueur (Cointreau / triple sec)"], ["1 oz", "Cranberry juice"], ["4 oz", "Prosecco, chilled"]],
-    steps: ["Pour orange liqueur and cranberry juice into a chilled flute.", "Tilt the glass and slowly top with prosecco.", "Drop in 3 fresh cranberries (they'll bob with the bubbles). Optional orange twist."],
-    garnish: "Fresh cranberries, optional orange twist" },
-  "peppermint-snowfall": { method: "Build", glass: "Rocks", ice: "Cubes",
-    ing: [["1½ oz", "Vodka"], ["1 oz", "Coffee liqueur (Kahlúa)"], ["¼ oz", "Peppermint schnapps"], ["1½ oz", "Heavy cream"]],
-    steps: ["Rim the glass: dip the rim in simple syrup, then in crushed candy cane.", "Fill with ice; add vodka, coffee liqueur and peppermint schnapps.", "Slowly float the heavy cream over the back of a spoon.", "Serve with a stir stick and a mini candy cane hooked on the rim."],
-    garnish: "Crushed candy-cane rim + mini candy cane", prep: "Contains dairy — let the guest know if they ask." },
-  "old-fashioned": { method: "Stir", glass: "Rocks", ice: "1 large cube",
-    ing: [["2 oz", "Bourbon"], ["¼ oz", "Demerara syrup (2:1)"], ["2 dashes", "Angostura bitters"], ["1 dash", "Orange bitters"]],
-    steps: ["Combine bourbon, demerara syrup and bitters in a mixing glass.", "Fill with ice and stir 25–30 seconds.", "Strain over a large cube.", "Express an orange peel over the drink, rub the rim, drop it in. Add a cocktail cherry."],
-    garnish: "Orange peel + Luxardo cherry",
-    prep: "Demerara syrup: 2 parts demerara sugar to 1 part hot water, stir to dissolve, cool." },
-  "espresso-martini": { method: "Shake", glass: "Coupe (chilled)", ice: "None — served up",
-    ing: [["2 oz", "Vodka"], ["1 oz", "Fresh espresso"], ["¾ oz", "Coffee liqueur"], ["¼ oz", "Simple syrup"]],
-    steps: ["Chill the coupe with ice water.", "Pull a fresh shot of espresso.", "Add everything to a shaker with plenty of ice.", "Shake HARD for 15 seconds to build the crema.", "Double-strain into the chilled coupe.", "Float 3 coffee beans on the foam."],
-    garnish: "3 coffee beans" },
-  "penicillin": { method: "Shake", glass: "Rocks", ice: "1 large cube",
-    ing: [["2 oz", "Blended Scotch"], ["¾ oz", "Fresh lemon juice"], ["¾ oz", "Honey-ginger syrup"], ["¼ oz", "Islay Scotch (float)"]],
-    steps: ["Shake blended Scotch, lemon and honey-ginger syrup with ice for 10–12 seconds.", "Strain over a large cube.", "Gently float the Islay Scotch on top using the back of a bar spoon.", "Garnish with candied ginger on a pick."],
-    garnish: "Candied ginger",
-    prep: "Honey-ginger syrup: simmer ½ cup honey, ½ cup water and a 3-inch piece of sliced fresh ginger for 5 min. Cool, strain." },
-  "paloma": { method: "Build", glass: "Highball", ice: "Cubes, filled to top",
-    ing: [["2 oz", "Blanco tequila"], ["1 oz", "Fresh grapefruit juice"], ["½ oz", "Fresh lime juice"], ["½ oz", "Simple syrup"], ["pinch", "Salt"], ["2 oz", "Soda water, to top"]],
-    steps: ["Salt half the rim of a highball glass.", "Fill with ice. Add tequila, grapefruit, lime, simple syrup and a pinch of salt.", "Stir briefly, then top with soda water.", "Garnish with a grapefruit wedge."],
-    garnish: "Grapefruit wedge + half salt rim" },
-  "whiskey-sour": { method: "Dry shake + shake", glass: "Coupe or rocks", ice: "None (coupe) or 1 large cube (rocks)",
-    ing: [["2 oz", "Bourbon"], ["¾ oz", "Fresh lemon juice"], ["¾ oz", "Simple syrup"], ["1", "Egg white (or ¾ oz aquafaba)"]],
-    steps: ["Add everything to a shaker WITHOUT ice and dry shake hard for 15 seconds.", "Add ice and shake again for 10 seconds.", "Strain into the glass and let the foam settle.", "Dot 3–4 drops of Angostura on the foam; drag a pick through for a pattern."],
-    garnish: "Angostura drops on foam", prep: "Contains raw egg white — offer aquafaba if a guest asks." },
-  "aperol-spritz": { method: "Build", glass: "Large wine glass", ice: "Cubes, filled to top",
-    ing: [["3 oz", "Prosecco"], ["2 oz", "Aperol"], ["1 oz", "Soda water"]],
-    steps: ["Fill a wine glass with ice.", "Add prosecco first, then Aperol (keeps it from settling at the bottom).", "Top with a splash of soda and stir once.", "Garnish with an orange half-wheel."],
-    garnish: "Orange half-wheel" }
+  "fiduciary-flurry": { method: "Shake", glass: "Martini (chilled)", ice: "None — served up",
+    ing: [["2 oz", "Smirnoff Vanilla Vodka"], ["1 oz", "White Crème de Cacao"], ["½ oz", "Half-and-Half"], ["¼ oz", "Simple Syrup"], ["5 drops", "Peppermint Extract"]],
+    rim: "2 parts crushed candy canes, 1 part granulated sugar (half rim)",
+    steps: ["Chill & Rim: Chill a martini glass in the freezer. Lightly moisten half the rim with water or simple syrup, then dip it into the crushed candy cane and sugar mixture.",
+      "Combine: Add the vanilla vodka, white crème de cacao, half-and-half, simple syrup, and peppermint extract to a cocktail shaker.",
+      "Shake: Fill the shaker with ice and shake vigorously for 15 seconds until well-chilled and frothy.",
+      "Double Strain: Double strain into the prepared martini glass to catch any tiny ice shards and ensure a silky texture.",
+      "Garnish: Serve as-is with the festive candy cane rim, or perch a mini candy cane on the edge if desired."],
+    garnish: "Candy cane rim; optional mini candy cane on the edge" },
+  "prudent-man-old-fashioned": { method: "Stir + smoke", glass: "Rocks", ice: "1 large clear king cube",
+    ing: [["2 oz", "Woodford Reserve Bourbon"], ["⅛ oz", "Pure Maple Syrup (approx. ¾ tsp)"], ["¼ oz", "Brown Sugar Syrup"], ["2 dashes", "Black Walnut Bitters"], ["1 dash", "Orange Bitters"]],
+    smoke: "Applewood or maple wood chips",
+    steps: ["Combine: Add the Woodford Reserve, maple syrup, brown sugar syrup, black walnut bitters, and orange bitters to a mixing glass.",
+      "Stir: Fill the mixing glass with ice and stir smoothly for 20–30 seconds until well-chilled and properly diluted.",
+      "Strain: Strain into a rocks glass over a large clear ice cube.",
+      "Garnish: Tuck the dehydrated orange wheel beside the cube and rest the skewered Luxardo cherry on top.",
+      "Smoke: Torch applewood or maple wood chips using a cocktail smoker directly over the glass (or under a smoking cloche) for 10–15 seconds, letting the smoke settle into the finished cocktail right before serving."],
+    garnish: "1 dehydrated orange wheel, 1 Luxardo cherry on a cocktail pick" },
+  "deal-closers-campfire": { method: "Shake", glass: "Coupe (chilled)", ice: "None — served up",
+    ing: [["1½ oz", "Tito’s Handmade Vodka"], ["½ oz", "Myers’s Dark Rum"], ["½ oz", "Kahlúa"], ["½ oz", "Marshmallow Syrup"], ["½ oz", "Half-and-Half (optional — creamier body; omit for a lighter, spirit-forward sip)"], ["3 drops", "Vanilla Extract"], ["3 dashes", "Chocolate Bitters"]],
+    rim: "2 parts finely crushed graham crackers, 1 part cocoa powder, pinch of sea salt (half rim)",
+    steps: ["Chill & Rim: Chill a coupe glass in the freezer. Lightly moisten half the rim with water or marshmallow syrup, then dip it into the salted graham cracker and cocoa mixture.",
+      "Combine: Add the vodka, dark rum, Kahlúa, marshmallow syrup, vanilla extract, chocolate bitters, and half-and-half (if using) to a cocktail shaker. (Keep the cocoa powder strictly for the rim and top dusting so it doesn't clump in the ice.)",
+      "Shake: Fill the shaker with ice and shake vigorously for 15 seconds until well-chilled and frothy.",
+      "Double Strain: Double strain into the prepared coupe glass for a smooth, velvety finish.",
+      "Garnish & Toast: Dust the top lightly with cocoa powder, spear a large marshmallow on a cocktail pick, torch it until golden-brown and bubbly, and rest it across the rim right before serving."],
+    garnish: "1 large toasted marshmallow on a cocktail pick, light dusting of cocoa powder" },
+  "cranberry-fizz": { method: "Dry shake + wet shake", glass: "Collins (chilled)", ice: "None in glass",
+    ing: [["2 oz", "Hendrick’s Gin"], ["1 oz", "Cranberry Juice"], ["½ oz", "Fresh Lemon Juice"], ["½ oz", "Rosemary Simple Syrup"], ["1 oz", "Pasteurized Liquid Egg Whites"], ["2–3 dashes", "Cranberry Mole Bitters"], ["1–2 oz", "Club Soda"]],
+    steps: ["Combine: Add the gin, cranberry juice, lemon juice, rosemary syrup, egg whites, and bitters to a cocktail shaker.",
+      "Dry Shake: Shake vigorously without ice for 15 seconds to emulsify the egg whites and build a tight foam.",
+      "Wet Shake: Add ice and shake again for 15 seconds to chill and dilute.",
+      "Strain & Top: Double strain into a chilled Collins glass, then slowly top with 1–2 oz of club soda to lift the foam.",
+      "Garnish & Smoke: Place the cranberry skewer and fresh rosemary sprig on top, then lightly torch the rosemary with a flame for about 5 seconds right before serving to release its smoky, piney oils."],
+    garnish: "3–4 fresh cranberries on a cocktail pick, 1 fresh rosemary sprig" },
+  "paper-plane": { method: "Shake", glass: "Coupe (chilled)", ice: "None — served up",
+    ing: [["¾ oz", "Buffalo Trace"], ["¾ oz", "Aperol"], ["¾ oz", "Grand Marnier"], ["¾ oz", "Fresh Lemon Juice"], ["2 dashes", "Angostura Aromatic Bitters"]],
+    steps: ["Combine: Add the bourbon, Aperol, Grand Marnier, fresh lemon juice, and Angostura bitters to a cocktail shaker.",
+      "Shake: Fill the shaker with ice and shake vigorously for 12–15 seconds until well-chilled and frothy.",
+      "Strain: Double strain into a chilled coupe glass.",
+      "Garnish: Notch a dehydrated orange wheel onto one side of the rim and attach a miniature folded paper plane to the opposite edge with a small paperclip right before serving."],
+    garnish: "1 dehydrated orange wheel on the rim, 1 miniature paper plane attached with a tiny clothespin" },
+  "bees-knees": { method: "Shake", glass: "Rocks (chilled)", ice: "1 large clear cube",
+    ing: [["2 oz", "Hendrick’s Gin"], ["¾ oz", "Fresh Lemon Juice"], ["½ oz", "Honey"]],
+    steps: ["Combine: Add the gin, fresh lemon juice, and honey to a cocktail shaker.",
+      "Shake: Fill the shaker with ice and shake vigorously for 15 seconds until well-chilled and lightly aerated.",
+      "Strain: Double strain into a chilled rocks glass over a single large, clear ice cube.",
+      "Garnish: Notch a dehydrated lemon wheel and perch it cleanly on the rim of the glass right before serving."],
+    garnish: "1 dehydrated lemon wheel on the rim" },
+  "gold-rush": { method: "Shake", glass: "Rocks (chilled)", ice: "1 large clear cube",
+    ing: [["2 oz", "Green River Honey Finished Bourbon"], ["¾ oz", "Fresh Lemon Juice"], ["½ oz", "Honey"]],
+    steps: ["Combine: Give the bottle of Green River Honey Finished Bourbon a gentle shake, then add the bourbon, fresh lemon juice, and honey to a cocktail shaker.",
+      "Shake: Fill the shaker with ice and shake vigorously for 12–15 seconds until well-chilled and lightly aerated.",
+      "Strain: Double strain into a chilled rocks glass over a single large, clear ice cube.",
+      "Garnish: Notch a dehydrated lemon wheel and perch it cleanly on the rim of the glass right before serving."],
+    garnish: "1 dehydrated lemon wheel on the rim" },
+  "el-diablo": { method: "Build", glass: "Highball or Collins (chilled)", ice: "Fresh ice, filled",
+    ing: [["1½ oz", "Blanco Tequila"], ["½ oz", "Fresh Lime Juice"], ["½ oz", "Chambord (black raspberry liqueur)"], ["3–4 oz", "Ginger Beer (to top)"]],
+    steps: ["Build Base: Fill a chilled highball or Collins glass with fresh ice, then pour in the blanco tequila and fresh lime juice.",
+      "Top: Slowly top with chilled ginger beer, leaving a little room at the top, and give it one gentle lift with a bar spoon to combine.",
+      "Float: Slowly drizzle the Chambord over the top of the ice so it cascades down through the drink in a deep ruby gradient.",
+      "Garnish: Notch a fresh lime wheel onto the rim and perch a fresh raspberry on top right before serving."],
+    garnish: "1 fresh lime wheel and a raspberry" },
+  "french-75": { method: "Shake + top", glass: "Champagne flute (chilled)", ice: "None",
+    ing: [["1 oz", "London Dry Gin (or your preferred botanical gin)"], ["½ oz", "Fresh Lemon Juice"], ["½ oz", "Simple Syrup"], ["3–4 oz", "Chilled Brut Champagne (or dry Prosecco)"]],
+    steps: ["Combine: Add the gin, fresh lemon juice, and simple syrup to a cocktail shaker.",
+      "Shake: Fill the shaker with ice and shake briskly for 10–12 seconds until well-chilled.",
+      "Strain: Double strain into a chilled Champagne flute.",
+      "Top: Slowly top with chilled Brut Champagne, pouring down the side of the glass to preserve the bubbles.",
+      "Garnish: Express a strip of fresh lemon peel over the drink to release its citrus oils, twist it into a spiral, and drape it over the rim right before serving."],
+    garnish: "1 fresh lemon twist" },
+  "paloma": { method: "Build", glass: "Highball", ice: "Fresh ice, filled",
+    ing: [["2 oz", "Blanco Tequila"], ["½ oz", "Fresh Lime Juice"], ["3–4 oz", "Sparkling Pink Grapefruit Soda (such as Fever-Tree or Jarritos)"]],
+    rim: "Flaky sea salt (or kosher salt)",
+    steps: ["Rim & Ice: Run a lime wedge around the rim of a highball glass, dip it into flaky sea salt, and fill the glass with fresh ice.",
+      "Combine: Pour the blanco tequila and fresh lime juice directly over the ice.",
+      "Top: Slowly top with chilled sparkling pink grapefruit soda and give it one gentle stir with a bar spoon to integrate without losing the bubbles.",
+      "Garnish: Tuck a fresh ruby grapefruit wedge into the top of the ice and perch a fresh lime wheel on the rim right before serving."],
+    garnish: "1 fresh ruby grapefruit wedge, 1 fresh lime wheel" }
 };
 
 /* ===== lock ===== */
@@ -278,7 +315,8 @@ function openRecipe(drinkId, orderId, itemKey) {
     <div class="r-head">${drinkSVG(d)}<div><h2>${esc(d.name)}</h2><p>${o ? "For " + esc(o.guest) : esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</div></div>
     ${r ? `<div class="facts"><span>${esc(r.method)}</span><span>${esc(r.glass)}</span><span>Ice: ${esc(r.ice)}</span></div>
     <h3>Ingredients</h3><ul class="ing">${r.ing.map(([a, n]) => `<li><b>${esc(a)}</b><span>${esc(n)}</span></li>`).join("")}</ul>
-    <h3>Directions</h3><ol class="how">${r.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    ${r.rim ? `<h3>Rim</h3><p style="margin:0;font-size:18px">${esc(r.rim)}</p>` : ""}${r.smoke ? `<h3>Smoke</h3><p style="margin:0;font-size:18px">${esc(r.smoke)}</p>` : ""}
+    <h3>Directions</h3><ol class="how">${r.steps.map(x => `<li>${esc(x).replace(/^([^:]{1,24}):/, "<b>$1:</b>")}</li>`).join("")}</ol>
     <h3>Garnish</h3><p style="margin:0;font-size:18px">${esc(r.garnish)}</p>
     ${r.prep ? `<h3>Prep note</h3><div class="prep">${esc(r.prep)}</div>` : ""}` : `<p>No recipe saved for this drink yet.</p>`}
     ${item ? `<button class="btn ${item.done ? "ghost" : "green"}" id="markBtn" style="width:100%;margin-top:24px;min-height:56px">${item.done ? "Mark as not done" : "✓ Mark this drink done"}</button>` : ""}`;

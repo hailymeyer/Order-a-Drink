@@ -49,7 +49,7 @@
       description: "Botanical Hendrick’s gin meets tart cranberry and bright lemon over house-made rosemary syrup and spiced cranberry mole bitters, shaken for a velvety foam and lifted with crisp club soda. Finished with skewered cranberries and a torched rosemary sprig.",
       notes: ["Tart", "Herbal", "Silky foam"], spirit: "Gin", contains: "Egg white" },
 
-    { id: "paper-plane", name: "Paper Plane",
+    { id: "paper-plane", name: "Paper Plane", img: "images/paper-plane.jpg",
       tagline: "Bourbon · Aperol · Grand Marnier",
       description: "Bourbon, bittersweet Aperol, and rich Grand Marnier shaken briskly with fresh-squeezed lemon juice and aromatic Angostura bitters for a bright, citrus-forward balance of warm oak and bitter orange. Served up in a chilled coupe with a dehydrated orange wheel and a miniature paper plane clipped to the rim.",
       notes: ["Bittersweet", "Citrusy", "Balanced"], spirit: "Bourbon",

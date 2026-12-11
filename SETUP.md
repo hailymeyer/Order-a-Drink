@@ -112,4 +112,4 @@ When an order arrives, the iPad plays a loud two-tone "ding-dong" bell and shows
 
 ## Walk-up orders (at the bar)
 
-For guests who order in person, tap **+ Walk-up order** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to Making**. The order goes straight into **Making** with an "At the bar" tag, without the new-order bell, and works like any other ticket: check off drinks, then **Picked up**.
+For guests who order in person, tap **+ Walk-up order** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to the queue**. The order joins the end of **Incoming**, behind any orders already waiting, with an "At the bar" tag. It doesn't ring the new-order bell, and works like any other ticket: Start, check off drinks, then **Picked up**.

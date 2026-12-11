@@ -489,8 +489,9 @@ function openBook() {
 function closeRecipe() { $("#recipe").classList.remove("on"); }
 $("#bookBtn").onclick = openBook;
 /* ===== walk-up orders: guests who order in person at the bar =====
-   Saved like a phone order (status "new", so the database rules accept it),
-   then moved straight to Making. walkup:true keeps the bell quiet for it. */
+   Saved like a phone order (status "new"), so it joins the end of the
+   Incoming queue behind any orders already waiting. walkup:true keeps the
+   bell quiet, since the bartender entered it. */
 let wu = { items: {} };
 const WU_CUSTOM = "custom:";
 const wuName = id => id.startsWith(WU_CUSTOM) ? id.slice(WU_CUSTOM.length) : (byId[id] ? byId[id].name : id);
@@ -509,7 +510,7 @@ function openWalkup() {
     <h3>This order</h3>
     <div id="wuList"></div>
     <textarea class="wu-in" id="wuNote" maxlength="140" placeholder="Note (optional)" style="min-height:64px;padding:10px 14px;margin-top:12px"></textarea>
-    <button class="btn" id="wuSend" style="width:100%;margin-top:14px;min-height:58px" disabled>Add to Making</button>`;
+    <button class="btn" id="wuSend" style="width:100%;margin-top:14px;min-height:58px" disabled>Add to the queue</button>`;
   $("#side").querySelectorAll("[data-wu]").forEach(b => b.onclick = () => { wu.items[b.dataset.wu] = (wu.items[b.dataset.wu] || 0) + 1; wuRender(); });
   $("#wuCustomForm").onsubmit = e => {
     e.preventDefault();
@@ -534,7 +535,7 @@ function wuRender() {
     const id = b.dataset.wq; wu.items[id] = Math.max(0, (wu.items[id] || 0) + +b.dataset.d); if (!wu.items[id]) delete wu.items[id]; wuRender();
   });
   const n = wuCount(), btn = $("#wuSend");
-  btn.disabled = !n; btn.textContent = n ? `Add ${n} drink${n > 1 ? "s" : ""} to Making` : "Add to Making";
+  btn.disabled = !n; btn.textContent = n ? `Add ${n} drink${n > 1 ? "s" : ""} to the queue` : "Add to the queue";
 }
 async function wuSubmit() {
   const btn = $("#wuSend"); btn.disabled = true; btn.textContent = "Adding…";
@@ -544,9 +545,8 @@ async function wuSubmit() {
     : { key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
   const guest = $("#wuName").value.trim() || "Walk-up guest";
   try {
-    const id = await store.createOrder({ guestId: "bar", guest, items, note: $("#wuNote").value.trim(), status: "new", walkup: true, createdAt: Date.now() });
-    await store.updateOrder(id, { status: "making", startedAt: Date.now() });
-    closeRecipe(); banner(`Added ${guest}'s order to Making`);
+    await store.createOrder({ guestId: "bar", guest, items, note: $("#wuNote").value.trim(), status: "new", walkup: true, createdAt: Date.now() });
+    closeRecipe(); banner(`Added ${guest}'s order to the queue`);
   } catch (e) { btn.disabled = false; btn.textContent = "Try again"; banner("Couldn't save the order. Check Wi-Fi."); }
 }
 $("#walkBtn").onclick = openWalkup;

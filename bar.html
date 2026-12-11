@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.7";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.8";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -94,6 +94,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
     <button class="btn gold" id="walkBtn">+ Walk-up</button>
     <button class="btn ghost" id="histBtn">History</button>
     <button class="btn ghost" id="bookBtn">Recipes</button>
+    <span class="sync hidden" id="syncPill" role="status"></span>
     <button class="btn ghost" id="testBtn">Test sound</button>
     <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
   </header>
@@ -130,6 +131,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 .book button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:left;display:grid;gap:2px}
 .book .dimg{width:72px;height:72px}.book b{font-family:Arvo,serif;font-weight:700;font-size:17px}
 .btn.gold{background:var(--harvest);color:var(--ink)}
+.sync{background:#fff8ec;color:#b3261e;font-weight:800;font-size:15px;border-radius:6px;padding:6px 10px;white-space:nowrap}
 .wu-l{display:block;font-weight:700;margin-bottom:6px}
 .wu-in{width:100%;font:inherit;font-size:18px;min-height:52px;padding:0 14px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
 .wu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -157,7 +159,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=9"></script>
+<script src="common.js?v=10"></script>
 <script>
 (function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
@@ -257,7 +259,7 @@ function openBar() {
   keepAwake();
   getStore().then(s => {
     store = s; if (s.mode === "demo") $("#demoBar").classList.remove("hidden");
-    s.onOrders(list => { orders = list; detectNew(); render(); }, () => banner("Lost connection — check Wi-Fi"));
+    subscribe(s);
     s.onRatings(r => { summary = ratingSummary(r); });
   }).catch(() => banner("Can't connect to the order database"));
 }
@@ -340,6 +342,27 @@ function render() {
   $("#pickedList").innerHTML = P.slice().reverse().map(o => `<li>${esc(o.guest)} — ${o.items.map(i => esc(i.name)).join(", ")} <small>(${timeAgo(o.pickedAt || o.createdAt)})</small></li>`).join("");
 }
 setInterval(() => { if (orders.length) render(); }, 30000);
+
+/* ===== live connection + "saved?" indicator =====
+   Shows a warning when the iPad's changes haven't reached the server after a few
+   seconds (so guests wouldn't be told), and reconnects after the iPad sleeps. */
+let unsubOrders = null, meta = null, pendSince = 0, cacheSince = 0, hiddenAt = 0;
+function subscribe(s) {
+  if (unsubOrders) { try { unsubOrders(); } catch (e) {} }
+  unsubOrders = s.onOrders(list => { orders = list; detectNew(); render(); }, () => banner("Lost connection — check Wi-Fi"),
+    m => { meta = m; const now = Date.now(); pendSince = m.pending ? (pendSince || now) : 0; cacheSince = m.cache ? (cacheSince || now) : 0; showSync(); });
+}
+function showSync() {
+  const el = $("#syncPill"), now = Date.now(); let t = "";
+  if (pendSince && now - pendSince > 5000) t = "Not saved yet: check Wi-Fi";
+  else if (cacheSince && now - cacheSince > 10000) t = "Offline: reconnecting…";
+  el.textContent = t; el.classList.toggle("hidden", !t);
+}
+setInterval(showSync, 2000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (store && hiddenAt && Date.now() - hiddenAt > 60000) subscribe(store);   // fresh connection after the iPad slept
+});
 
 /* ===== actions ===== */
 const find = id => orders.find(o => o.id === id);

@@ -161,6 +161,7 @@ ${rimDeco}${garn}</svg>`;
       async updateOrder(id, patch) { const all = read(K_O, {}); if (all[id]) { all[id] = { ...all[id], ...patch }; write(K_O, all); } },
       onOrders(cb) { return sub(() => cb(Object.values(read(K_O, {})).sort((a, b) => a.createdAt - b.createdAt))); },
       onOrder(id, cb) { return sub(() => cb(read(K_O, {})[id] || null)); },
+      async getOrder(id) { return read(K_O, {})[id] || null; },
       async addRating(r) { const all = read(K_R, []); all.push({ ...r, id: "r" + Date.now() }); write(K_R, all); },
       onRatings(cb) { return sub(() => cb(read(K_R, []))); },
       async clearAll() { write(K_O, {}); write(K_R, []); }
@@ -176,8 +177,11 @@ ${rimDeco}${garn}</svg>`;
       mode: "live",
       async createOrder(o) { const r = await F.addDoc(orders, o); return r.id; },
       async updateOrder(id, patch) { await F.updateDoc(F.doc(db, "orders", id), patch); },
-      onOrders(cb, err) { return F.onSnapshot(F.query(orders, F.orderBy("createdAt")), s => cb(s.docs.map(d => ({ ...d.data(), id: d.id }))), err); },
+      // meta(): tells the bar screen whether its changes have reached the server yet
+      onOrders(cb, err, meta) { return F.onSnapshot(F.query(orders, F.orderBy("createdAt")), { includeMetadataChanges: true }, s => {
+        cb(s.docs.map(d => ({ ...d.data(), id: d.id }))); if (meta) meta({ pending: s.metadata.hasPendingWrites, cache: s.metadata.fromCache }); }, err); },
       onOrder(id, cb, err) { return F.onSnapshot(F.doc(db, "orders", id), s => cb(s.exists() ? { ...s.data(), id: s.id } : null), err); },
+      async getOrder(id) { const s = await F.getDocFromServer(F.doc(db, "orders", id)); return s.exists() ? { ...s.data(), id: s.id } : null; },
       async addRating(r) { await F.addDoc(ratings, r); },
       onRatings(cb, err) { return F.onSnapshot(ratings, s => cb(s.docs.map(d => ({ ...d.data(), id: d.id }))), err); }
     };

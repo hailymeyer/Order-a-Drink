@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.7";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.8";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -222,13 +222,17 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:70;width:min(92vw,480px);background:var(--ink);color:#fff8ec;border-radius:10px;padding:14px 18px;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s;display:grid;gap:2px}
 .toast.on{transform:translate(-50%,0)}.toast b{font-size:17px}
 .toast.gold{background:var(--gold);color:var(--ink)}
+.readybar{position:fixed;left:0;right:0;top:0;z-index:45;display:grid;gap:2px;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--gold);color:var(--ink);box-shadow:0 6px 18px rgba(46,34,24,.3);animation:rb 1.2s ease-in-out infinite alternate}
+.readybar b{font-family:Arvo,serif;font-size:20px}.readybar span{font-size:15px}
+@keyframes rb{to{background:#ffd978}}
 </style>
 <div class="scrim" id="detail" role="dialog" aria-modal="true" aria-labelledby="dName"><div class="sheet" id="detailSheet"></div></div>
 <div class="scrim" id="cart" role="dialog" aria-modal="true" aria-label="Your order"><div class="sheet" id="cartSheet"></div></div>
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+<button class="readybar hidden" id="readyBar" type="button"><b>Your drinks are ready for pickup!</b><span>Head down to the bar.</span></button>
 
-<script src="common.js?v=9"></script>
+<script src="common.js?v=10"></script>
 <script>
 (function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -284,6 +288,7 @@ function renderMenu() {
   $("#craftGrid").innerHTML = craft.map((d, i) => cardHTML(d, i + feat.length)).join("");
 }
 document.addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id); });
+$("#readyBar").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
 /* ---- sheets ---- */
 function openSheet(id) { $("#" + id).classList.add("on"); document.body.style.overflow = "hidden"; }
@@ -359,8 +364,29 @@ const MSG = {
   ready: ["Ready for pickup!", "Head down to the basement bar — your drinks are waiting."],
   picked: ["Enjoy!", "Cheers! We'll check in a little later to see how you liked it."]
 };
+/* Phones drop the live connection when locked or switched away, and it doesn't always
+   come back. So: keep each order's listener, re-subscribe when the guest returns,
+   and double-check active orders with the server every 20 s while the page is open. */
+const unsubs = {};
 function watchOrder(oid) {
-  getStore().then(s => s.onOrder(oid, o => {
+  getStore().then(s => {
+    if (unsubs[oid]) { try { unsubs[oid](); } catch (e) {} }
+    unsubs[oid] = s.onOrder(oid, o => onOrderUpdate(oid, o));
+  });
+}
+const activeIds = () => me.orders.filter(id => !orders[id] || orders[id].status !== "picked");
+function refreshOrders(resubscribe) {
+  getStore().then(s => activeIds().forEach(id => {
+    if (resubscribe) watchOrder(id);
+    if (s.getOrder) s.getOrder(id).then(o => onOrderUpdate(id, o)).catch(() => {});
+  }));
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOrders(true); });
+window.addEventListener("pageshow", e => { if (e.persisted) refreshOrders(true); });
+window.addEventListener("online", () => refreshOrders(true));
+setInterval(() => { if (!document.hidden && activeIds().length) refreshOrders(false); }, 20000);
+function onOrderUpdate(oid, o) {
+  {
     if (!o) return; orders[oid] = o; renderOrders();
     const prev = me.seen[oid];
     if (prev !== o.status) {
@@ -372,10 +398,13 @@ function watchOrder(oid) {
       }
     }
     checkRatings();
-  }));
+  }
 }
 function renderOrders() {
   const list = me.orders.map(id => orders[id]).filter(Boolean).filter(o => o.status !== "picked" || Date.now() - (o.pickedAt || 0) < 20 * 60000).reverse();
+  const nReady = list.filter(o => o.status === "ready").length;
+  $("#readyBar").classList.toggle("hidden", !nReady);
+  $("#readyBar b").textContent = nReady > 1 ? `${nReady} orders are ready for pickup!` : "Your drinks are ready for pickup!";
   $("#myOrders").innerHTML = list.map(o => {
     const i = STEPS.indexOf(o.status), done = o.items.filter(x => x.done).length;
     const counts = {}; o.items.forEach(x => counts[x.name] = (counts[x.name] || 0) + 1);

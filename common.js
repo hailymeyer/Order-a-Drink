@@ -43,7 +43,7 @@
     { id: "deal-closers-campfire", featured: true, name: "The Deal-Closer’s Campfire", img: "images/deal-closers-campfire.jpg",
       tagline: "Toasted marshmallow · chocolate · graham",
       description: "Smooth Tito’s vodka and dark Myers’s rum shaken with roasted Kahlúa, toasted marshmallow syrup, and aromatic chocolate bitters. Served up in a chilled coupe half-rimmed with salted graham cracker and cocoa, and finished with a freshly torched marshmallow.",
-      notes: ["Rich", "Chocolatey", "Dessert"], spirit: "Vodka & dark rum", contains: "Dairy" },
+      notes: ["Rich", "Chocolatey", "Dessert"], spirit: "Vodka & dark rum" },
     { id: "cranberry-fizz", featured: true, name: "The Diversified Cranberry Fizz", img: "images/cranberry-fizz.jpg",
       tagline: "Hendrick’s · cranberry · torched rosemary",
       description: "Botanical Hendrick’s gin meets tart cranberry and bright lemon over house-made rosemary syrup and spiced cranberry mole bitters, shaken for a velvety foam and lifted with crisp club soda. Finished with skewered cranberries and a torched rosemary sprig.",

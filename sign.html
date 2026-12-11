@@ -38,7 +38,7 @@ function draw() {
   const page = document.getElementById("page"); page.innerHTML = "";
   for (let i = 0; i < 2; i++) {
     const s = document.createElement("div"); s.className = "sign";
-    s.innerHTML = `<div><p class="est">TI-TRUST · Heartland Holiday Harvest</p><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Holiday specials + year-round craft cocktails</small></div><div class="qr"></div>`;
+    s.innerHTML = `<div><p class="est">TI-TRUST · Company Christmas Party</p><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Christmas features + craft cocktails</small></div><div class="qr"></div>`;
     s.querySelector("b").textContent = BB.CONFIG.barName;
     page.appendChild(s);
     new QRCode(s.querySelector(".qr"), { text: input.value, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#9e2b25">
-<title>Heartland Holiday Harvest — Order a drink</title>
+<title>TI-TRUST Christmas Party — Order a drink</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: friendly Midwest holiday party, a nod to TI-TRUST's farm roots
-   IDEA: a red barn and a rack of seed packets, each drink a "variety"
+/* VOICE: friendly TI-TRUST company Christmas party
+   IDEA: a rack of packet-style drink cards under a festive red header
    PICTURE: barn header, seed-packet cards with the drink photos
    COLOUR/TYPE: barn red, pine green, harvest gold on warm wheat; Arvo + Source Sans 3
    LAYOUT: one column on phones, two-across packets, sheets slide up from the bottom */
@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .barn-in{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
 .barn svg{flex:none;width:84px;height:84px}
 .est{font-family:Arvo,serif;font-weight:700;font-size:14px;color:var(--gold)}
-.title{font-family:Arvo,serif;font-weight:700;font-size:clamp(22px,6vw,30px);line-height:1.1;display:block}
+.title{font-family:Arvo,serif;font-weight:700;font-size:clamp(28px,8vw,38px);line-height:1.1;display:block}
 .who{font-size:14px;color:#f6dcd6;display:block;margin-top:2px}.who button{color:#fff8ec;text-decoration:underline;padding:6px 0;margin-left:4px}
 .stripe{height:10px;background:repeating-linear-gradient(90deg,var(--green) 0 18px,var(--gold) 18px 36px)}
 </style>
@@ -53,9 +53,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       <path d="M48 2 L50 7 L55 7 L51 10 L52.5 15 L48 12 L43.5 15 L45 10 L41 7 L46 7 Z" fill="#f2c14e"/>
     </svg>
     <div>
-      <span class="est">TI-TRUST · Since 1956</span>
-      <span class="title">Heartland Holiday Harvest</span>
-      <span class="who hidden" id="who">Pull up a hay bale, <b id="whoName"></b> <button id="changeName">Change name</button></span>
+      <span class="est">Company Christmas Party</span>
+      <span class="title">TI-TRUST</span>
+      <span class="who hidden" id="who">Ordering as <b id="whoName"></b> <button id="changeName">Change name</button></span>
     </div>
   </div>
 </header>
@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <main class="wrap welcome" id="welcome">
   <div class="hero" id="hero"></div>
-  <div><h1>Welcome to the barn bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready at <b id="barName">the bar</b> downstairs.</p></div>
+  <div><h1>Welcome to the TI-TRUST holiday bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready at <b id="barName">the bar</b> downstairs.</p></div>
   <form class="namebox" id="nameForm">
     <label for="nameInput">What's your name?</label>
     <input id="nameInput" autocomplete="given-name" maxlength="30" placeholder="So the bartender knows who it's for" required>
@@ -112,9 +112,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <main class="wrap menu" id="menu">
   <section class="myorders" id="myOrders" aria-live="polite"></section>
-  <div class="sec"><h2>This season’s crop</h2><span>Holiday specials</span></div>
+  <div class="sec"><h2>Christmas features</h2><span>Holiday specials</span></div>
   <div class="grid feat" id="featGrid"></div>
-  <div class="sec"><h2>Year-round favorites</h2><span>Craft cocktails</span></div>
+  <div class="sec"><h2>Craft cocktails</h2><span>House classics</span></div>
   <div class="grid" id="craftGrid"></div>
   <p class="foot" id="alertsRow"></p>
   <p class="foot">Please drink responsibly — water and soft drinks are always free at the bar.</p>
@@ -126,7 +126,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .cartbar .btn{width:100%;max-width:520px;justify-content:space-between;box-shadow:0 10px 24px rgba(46,34,24,.3)}
 .cartbar .count{background:var(--gold);color:var(--ink);border-radius:6px;min-width:32px;height:32px;display:grid;place-items:center;font-size:15px;padding:0 8px}
 </style>
-<div class="cartbar hidden" id="cartBar"><button class="btn" id="openCart"><span>Check my basket</span><span class="count" id="cartCount">0</span></button></div>
+<div class="cartbar hidden" id="cartBar"><button class="btn" id="openCart"><span>Review order</span><span class="count" id="cartCount">0</span></button></div>
 
 <!-- SHEETS -->
 <style>
@@ -189,7 +189,7 @@ let summary = {};         // ratings by drink
 let store = null;
 
 $("#barName").textContent = CONFIG.barName;
-document.title = "Heartland Holiday Harvest — Order a drink";
+document.title = "TI-TRUST Christmas Party — Order a drink";
 $("#hero").innerHTML = ["cranberry-fizz", "fiduciary-flurry", "prudent-man-old-fashioned"].map(id => drinkSVG(byId[id])).join("");
 
 /* ---- screens ---- */
@@ -212,7 +212,7 @@ $("#changeName").addEventListener("click", () => {
 function cardHTML(d, n) {
   const s = summary[d.id];
   return `<button class="card" data-id="${d.id}">
-    <span class="band" style="background:${n % 2 ? "var(--green)" : "var(--red)"}">Variety No. ${n + 1}</span>
+    <span class="band" style="background:${d.featured ? "var(--red)" : "var(--green)"}">${d.featured ? "Holiday special" : "Craft cocktail"}</span>
     <div class="art">${drinkSVG(d)}</div>
     <div class="cb"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</div></button>`;
 }

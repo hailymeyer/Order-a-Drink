@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* On-screen error reporter (old-style JS so it runs on any iPad): shows what broke, if anything. */
+var __bbErrs=[];function __bbErr(m){try{__bbErrs.push(m);var d=document.getElementById("bbErr");if(!d){d=document.createElement("div");d.id="bbErr";d.setAttribute("role","alert");d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b3261e;color:#fff;font:15px/1.4 -apple-system,Helvetica,sans-serif;padding:12px 16px;white-space:pre-wrap;max-height:50vh;overflow:auto";(document.body||document.documentElement).appendChild(d)}d.textContent="Something went wrong. Please send Claude a photo of this box.\n"+__bbErrs.join("\n")+"\n["+navigator.userAgent+"]"}catch(x){}}
+window.addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href)){__bbErr("Could not load "+(t.src||t.href));return}__bbErr((e.message||"Error")+" @ "+String(e.filename||"").split("/").pop()+":"+(e.lineno||"?")+":"+(e.colno||"?"))},true);
+window.addEventListener("unhandledrejection",function(e){var r=e.reason;__bbErr("Promise: "+(r&&(r.message||r)))});
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#9e2b25">
 <meta name="robots" content="noindex">
@@ -32,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.5";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.6";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -79,6 +85,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 .gate{display:block;width:100%;min-height:60px;background:var(--harvest);color:var(--ink);font-weight:800;font-size:19px;animation:gatepulse 1.4s ease-in-out infinite alternate}
 @keyframes gatepulse{to{background:#ffd978}}
 </style>
+<p id="booting" style="font:20px/1.4 -apple-system,Helvetica,sans-serif;text-align:center;padding:60px 20px">Loading the bar…</p>
 <div id="app" class="hidden">
   <div id="demoBar" class="demo hidden">Demo mode: open the guest page in another tab on this device to test. Add Firebase settings in common.js to go live.</div>
   <header class="top">
@@ -243,6 +250,7 @@ const RECIPES = {
 /* ===== board ===== */
 let store, orders = [], known = null, summary = {}, sound = true, wake = null;
 function openBar() {
+  var bt = document.getElementById("booting"); if (bt) bt.parentNode.removeChild(bt);
   audioOn(); $("#app").classList.remove("hidden");
   $("#title").textContent = CONFIG.barName;
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}

@@ -1,14 +1,15 @@
 /* "Red Beard" parody ad for ESOP Partners: a 20-second, 5-slide in-app ad.
-   First shows after 10 minutes of using the app, then every 30 minutes.
-   Only active time counts (page open and visible), and it waits until the guest
-   is on the menu with nothing else open. Skip unlocks at 0:15.
-   Testing: add ?ad to the guest link → first ad after 5 s, then every 60 s. */
+   First shows 5 minutes after the guest signs up (enters their name), then
+   once every hour. If the phone was locked or the page closed when it came due,
+   it shows the next time they're on the menu. It waits until the guest is on
+   the menu with nothing else open. Skip unlocks at 0:15.
+   Testing: add ?ad to the guest link → first ad 5 s after sign-up, then every 60 s. */
 (function () {
   const TEST = /[?&]ad\b/.test(location.search);
-  const FIRST = TEST ? 5 : 600, EVERY = TEST ? 60 : 1800;   // seconds of use
-  const LEN = 20, SKIP_AT = 15, SLIDE = 4;                    // ad timing, seconds
-  const KEY = "bb_ad";
-  let st = { used: 0, last: null };
+  const FIRST = (TEST ? 5 : 5 * 60) * 1000, EVERY = (TEST ? 60 : 60 * 60) * 1000;   // ms
+  const LEN = 20, SKIP_AT = 15, SLIDE = 4;                                          // ad timing, seconds
+  const KEY = TEST ? "bb_ad_test" : "bb_ad2";
+  let st = { signup: null, last: null };
   try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -50,7 +51,7 @@
 
   let open = false;
   function show() {
-    open = true; st.last = st.used; save();
+    open = true; st.last = Date.now(); save();
     const el = document.createElement("div");
     el.className = "ad"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Advertisement");
     el.innerHTML = `<div class="ad-top"><div><span class="ad-tag">Ad</span><span class="ad-time" id="adTime">0:20</span></div>
@@ -77,14 +78,11 @@
     };
     tick(); timer = setInterval(tick, 100);
   }
-  function due() { return st.last == null ? st.used >= FIRST : st.used - st.last >= EVERY; }
-  function canShow() {
-    const menu = document.getElementById("menu");
-    return menu && menu.classList.contains("on") && !document.querySelector(".scrim.on");
-  }
+  function due() { const now = Date.now(); return st.last == null ? now - st.signup >= FIRST : now - st.last >= EVERY; }
+  function onMenu() { const m = document.getElementById("menu"); return !!m && m.classList.contains("on"); }
   setInterval(() => {
-    if (document.hidden || open) return;
-    st.used += 1; if (st.used % 5 === 0) save();
-    if (due() && canShow()) show();
+    if (document.hidden || open || !onMenu()) return;
+    if (st.signup == null) { st.signup = Date.now(); save(); return; }   // first time on the menu = signed up
+    if (due() && !document.querySelector(".scrim.on")) show();
   }, 1000);
 })();

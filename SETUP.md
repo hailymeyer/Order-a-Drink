@@ -142,8 +142,12 @@ Test orders show up here too. Delete the `orders` collection in Firebase before 
 
 Guest phones show a 20-second, 5-slide ESOP Partners parody ad (`ad.js`, photos in `images/ad-*.jpg`).
 
-- First appears after **10 minutes** of using the app, then every **30 minutes**. Only time with the page open counts, and the clock carries over if they close and reopen it.
+- First appears **5 minutes after the guest signs up** (enters their name), then **once every hour**. If their phone was locked or the page closed when it came due, it shows the next time they're on the menu.
 - It waits until the guest is on the menu with nothing open, so it never interrupts ordering. Drink-ready alerts still show on top of it.
 - **Skip Ad** unlocks at 0:15; otherwise it ends on its own at 0:20.
-- To test it, open the guest link with `?ad` on the end. The first ad comes after 5 seconds, then every 60 seconds.
-- Change the timing at the top of `ad.js` (`FIRST` and `EVERY`, in seconds).
+- To test it, open the guest link with `?ad` on the end. The first ad comes 5 seconds after sign-up, then every 60 seconds.
+- Change the timing at the top of `ad.js` (`FIRST` and `EVERY`).
+
+## Automatic updates
+
+Both pages check `version.json` when they open. If a newer version has been published, they reload once to get it, so phones and the iPad don't get stuck on an old cached copy. When you change the app, bump the `build` value in `version.json` and the matching `var B="…"` line near the top of `index.html` and `bar.html`.

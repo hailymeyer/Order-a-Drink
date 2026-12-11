@@ -7,7 +7,7 @@ Plan on about 20 minutes. Everything here is free.
 | File | Who uses it | What it does |
 |---|---|---|
 | `index.html` | Guests (from the QR code) | Name → menu → drink details → cart → live order status → star rating |
-| `bar.html` | You, on the iPad | PIN-locked order board, recipes, check off drinks, mark picked up |
+| `bar.html` | You, on the iPad | Order board, recipes, check off drinks, mark picked up |
 | `common.js` | Both | Settings, guest-safe menu, drink art, database connection |
 | `images/` | Both | Drink photos shown on the menu cards and recipe cards |
 | `sign.html` | You | Printable QR table signs (two per page) |
@@ -17,7 +17,7 @@ Plan on about 20 minutes. Everything here is free.
 
 ## 0. Try it now (demo mode, no setup)
 
-Open `index.html` and `bar.html` in two tabs **of the same browser** (served from a local web server or after step 2 below). PIN is `1225`. Orders sync between the tabs. Add `?fast` to the guest URL (`index.html?fast`) to make the rating prompt appear 15 seconds after pickup instead of 15 minutes.
+Open `index.html` and `bar.html` in two tabs **of the same browser** (served from a local web server or after step 2 below). Orders sync between the tabs. Add `?fast` to the guest URL (`index.html?fast`) to make the rating prompt appear 15 seconds after pickup instead of 15 minutes.
 
 Demo mode can't sync between different phones. For the party you need step 1.
 
@@ -44,7 +44,7 @@ firebase: {
 
 The Firebase web key is meant to be public. The security rules are what protect the database.
 
-**While you're in `common.js`**, change `barPin` from `1225` to your own PIN. If you want, also change `barName` and `ratingDelayMin`.
+**While you're in `common.js`**, you can also change `barName` and `ratingDelayMin`.
 
 ## 2. Put it on the web (Netlify Drop, the easiest way)
 
@@ -65,7 +65,7 @@ Open `https://YOUR-SITE.netlify.app/sign.html` and print it. The QR code already
 
 ## 4. Set up the iPad
 
-1. Open `…/bar.html` in Safari and enter your PIN.
+1. Open `…/bar.html` in Safari. It opens straight to the order board (there is no PIN).
 2. **Tap anywhere once.** iPads block sound until you touch the page, and this turns on the new-order chime.
 3. Optional: Share → **Add to Home Screen** for a full-screen app.
 4. In Settings, set **Display & Brightness → Auto-Lock → Never** and keep the iPad plugged in. The page also tries to keep the screen awake.
@@ -89,7 +89,7 @@ Open `https://YOUR-SITE.netlify.app/sign.html` and print it. The QR code already
 - **Photos:** each drink's `img` points to a file in `images/`. Square JPEGs about 560×560 px work best. Paper Plane has no photo yet, so it uses a drawn glass. To add one, upload `images/paper-plane.jpg` and add `img: "images/paper-plane.jpg",` to the Paper Plane entry in `common.js`.
 - **Uploading to GitHub:** include the `images` folder. Dragging the folder into GitHub's upload page keeps it as a folder.
 - **Clearing test orders before the party:** Firebase console → Firestore → delete the `orders` and `ratings` collections.
-- The PIN keeps guests from casually opening the bar screen, but it isn't real security. A tech-savvy guest who found `bar.html` could read the recipes in the page source. For a house party that's usually fine.
+- There is no PIN on `bar.html`. Anyone who knows the address could open it, so don't put that link on the QR signs.
 
 ## Custom drinks
 

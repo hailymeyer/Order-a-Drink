@@ -32,29 +32,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.4";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.5";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
 <body>
-
-<!-- LOCK -->
-<style>
-.lock{min-height:100vh;display:grid;place-items:center;padding:24px}
-.lock form{display:grid;gap:14px;width:min(360px,100%);text-align:center}
-.lock h1{font-size:40px;color:var(--gold)}.lock p{color:var(--mute);margin:0}
-.lock input{font:inherit;font-size:28px;letter-spacing:.4em;text-align:center;min-height:62px;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
-.err{color:#b3261e;min-height:1.4em}
-</style>
-<main class="lock" id="lock">
-  <form id="pinForm">
-    <h1>Behind the bar</h1>
-    <p>Enter the bartender PIN to see incoming orders and recipes.</p>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN" required>
-    <button class="btn" type="submit">Open the bar</button>
-    <div class="err" id="pinErr" role="alert"></div>
-  </form>
-</main>
 
 <!-- BOARD -->
 <style>
@@ -168,7 +150,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=8"></script>
+<script src="common.js?v=9"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
@@ -258,19 +240,10 @@ const RECIPES = {
     garnish: "1 fresh ruby grapefruit wedge, 1 fresh lime wheel" }
 };
 
-/* ===== lock ===== */
-const UNLOCK = "bb_bar_ok";
-let unlocked = false; try { unlocked = sessionStorage.getItem(UNLOCK) === "1"; } catch (e) {}
-$("#pinForm").addEventListener("submit", e => {
-  e.preventDefault();
-  if ($("#pin").value === CONFIG.barPin) { try { sessionStorage.setItem(UNLOCK, "1"); } catch (e) {} openBar(); }
-  else { $("#pinErr").textContent = "That PIN isn't right."; $("#pin").value = ""; }
-});
-
 /* ===== board ===== */
 let store, orders = [], known = null, summary = {}, sound = true, wake = null;
 function openBar() {
-  audioOn(); $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+  audioOn(); $("#app").classList.remove("hidden");
   $("#title").textContent = CONFIG.barName;
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   keepAwake();
@@ -631,7 +604,7 @@ $("#recipe").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeRecipe(); });
 
-if (unlocked) openBar(); else $("#pin").focus();
+openBar();   // no PIN: the board opens straight away
 }
 </script>
 </body>

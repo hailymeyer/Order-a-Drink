@@ -5,7 +5,6 @@
   /* ================== 1. SETTINGS — edit these ================== */
   const CONFIG = {
     barName: "The Basement Bar",
-    barPin: "1225",            // PIN for the bartender iPad screen (bar.html)
     ratingDelayMin: 15,        // minutes after pickup before guests are asked for a rating
     // Paste your Firebase web config here (see SETUP.md). Leave as null for DEMO mode
     // (demo mode only syncs between tabs of the same browser on one device).

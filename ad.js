@@ -27,44 +27,25 @@
 .ad-slide img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02)}
 .ad-slide.on img{animation:adzoom 4.4s linear forwards}
 @keyframes adzoom{to{transform:scale(1.1)}}
-.ad-cap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px 20px;gap:8px;min-height:120px}
-.ad-h{font-family:Arvo,Georgia,serif;font-weight:700;font-size:clamp(22px,6.4vw,34px);line-height:1.1;text-transform:uppercase;text-wrap:balance}
-.ad-s{font-size:clamp(16px,4.4vw,20px);color:#d8d8d8;max-width:30ch;text-wrap:balance}
+.ad-cap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 18px;gap:12px;min-height:120px}
+.ad-h{font-family:Arvo,Georgia,serif;font-weight:700;font-size:clamp(34px,10vw,56px);line-height:1.05;text-transform:uppercase;text-wrap:balance}
+.ad-s{font-size:clamp(23px,6.6vw,34px);line-height:1.3;color:#e6e6e6;font-weight:600;max-width:24ch;text-wrap:balance}
 .ad-s b{color:#7cc24a}
 .ad-bar{height:5px;background:#333}.ad-bar i{display:block;height:100%;width:0;background:#f2c14e}
 .ad-safe{height:env(safe-area-inset-bottom)}
 .ad-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ad-conf span{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:adfall linear infinite}
 @keyframes adfall{to{transform:translateY(680px) rotate(540deg)}}
-.ad-bb{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#1d2a22,#050806 70%)}
-.ad-bb svg{width:100%;height:100%;display:block}
-.ad-bb .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 4px);animation:adflick 2.5s infinite}
-@keyframes adflick{50%{opacity:.7}}
-@media (prefers-reduced-motion:reduce){.ad-slide.on img,.ad-conf span,.ad-bb .scan{animation:none!important}}`;
+@media (prefers-reduced-motion:reduce){.ad-slide.on img,.ad-conf span{animation:none!important}}`;
   document.head.appendChild(css);
 
   const conf = Array.from({ length: 36 }, (_, i) => `<span style="left:${(i * 2.8) % 100}%;background:${["#f2c14e", "#d9323a", "#ffffff", "#2f5d3a", "#e8862e"][i % 5]};animation-duration:${2.2 + (i % 5) * .45}s;animation-delay:${-(i % 7) * .4}s"></span>`).join("");
-  const cells = [];
-  for (let r = 0; r < 9; r++) for (let c = 0; c < 6; c++) cells.push(`<rect x="${92 + c * 36}" y="${58 + r * 15}" width="34" height="13" fill="${r === 0 ? "#2f8f4e" : (r + c) % 7 === 0 ? "#7a2a2a" : "#123b24"}"/>`);
-  const bigBrother = `<div class="ad-bb"><svg viewBox="0 0 400 400" aria-hidden="true">
-    <rect x="70" y="30" width="260" height="190" rx="10" fill="#0a0f0c" stroke="#3a4a40" stroke-width="6"/>
-    ${cells.join("")}
-    <ellipse cx="200" cy="120" rx="44" ry="26" fill="none" stroke="#e24b4b" stroke-width="4" opacity=".9"/>
-    <circle cx="200" cy="120" r="14" fill="#e24b4b"/><circle cx="200" cy="120" r="5" fill="#0a0f0c"/>
-    <rect x="185" y="220" width="30" height="26" fill="#3a4a40"/><rect x="150" y="244" width="100" height="10" rx="4" fill="#3a4a40"/>
-    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${40 + (i % 2) * 6}" y="${360 - i * 16}" width="96" height="14" rx="2" fill="${i % 2 ? "#c9b27a" : "#b39b62"}" stroke="#7a6a3f"/>`).join("")}
-    ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${262 - (i % 2) * 6}" y="${360 - i * 16}" width="96" height="14" rx="2" fill="${i % 2 ? "#c9b27a" : "#b39b62"}" stroke="#7a6a3f"/>`).join("")}
-    <text x="88" y="300" fill="#c9b27a" font-family="Arial" font-weight="700" font-size="11">IRS</text><text x="300" y="284" fill="#c9b27a" font-family="Arial" font-weight="700" font-size="11">IRS</text>
-    <circle cx="200" cy="330" r="22" fill="#e9c9a8"/><path d="M178 400 Q200 350 222 400 Z" fill="#2a2f3a"/>
-    <path d="M186 318 q2 6 0 10 M214 318 q-2 6 0 10" stroke="#6aa8d8" stroke-width="3" fill="none"/>
-  </svg><div class="scan"></div></div>`;
-
   const SLIDES = [
-    { art: bigBrother, h: "Big Brother is watching…", s: "…your employee vesting schedules." },
+    { img: "images/ad-1-big-brother.jpg", alt: "A sweating business owner buried in IRS folders under a giant surveillance spreadsheet", h: "Big Brother is watching…", s: "…your employee vesting schedules." },
     { img: "images/ad-2-trophy.jpg", alt: "Red Beard hoisting a giant trophy", confetti: true, h: "Congrats to “Red Beard”", s: "Winner: Most Thorough TPA <i>(Self-Awarded)</i>" },
     { img: "images/ad-3-magnifier.jpg", alt: "Red Beard squinting through a magnifying glass at a Form 5500", h: "Zero errors. Zero mercy.", s: "He checks the fine print so the DOL doesn’t have to." },
     { img: "images/ad-4-binders.jpg", alt: "Red Beard with a stack of ESOP binders, thumbs up", h: "ESOP Partners", s: "The protective older brother of employee ownership." },
-    { img: "images/ad-5-endcard.jpg", alt: "ESOP Partners end card with Red Beard pointing at the Skip Ad button", h: "Go ahead and skip.", s: "Red Beard already audited your exit strategy. <b>ESOPPartners.com</b>" }
+    { img: "images/ad-5-endcard.jpg", alt: "ESOP Partners end card with Red Beard pointing up at the Skip Ad button", h: "Go ahead and skip.", s: "Red Beard already audited your exit strategy. <b>ESOPPartners.com</b>" }
   ];
 
   let open = false;

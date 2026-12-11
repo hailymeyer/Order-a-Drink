@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.2";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.3";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -166,7 +166,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=6"></script>
+<script src="common.js?v=7"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
@@ -311,7 +311,7 @@ $("#testBtn").onclick = () => {
   audioOn();
   setTimeout(() => { if (audioReady()) play("new"); else banner("Sound is blocked. Tap the yellow bar, and check the iPad volume."); }, 250);
 };
-async function keepAwake() { try { wake = await navigator.wakeLock?.request("screen"); } catch (e) {} }
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").classList.contains("hidden")) keepAwake(); });
 $("#soundBtn").onclick = () => { sound = !sound; audioOn(); $("#soundBtn").textContent = sound ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", sound); updateGate(); };
 
@@ -362,7 +362,7 @@ setInterval(() => { if (orders.length) render(); }, 30000);
 const find = id => orders.find(o => o.id === id);
 async function startOrder(o) { if (o.status === "new") await store.updateOrder(o.id, { status: "making", startedAt: Date.now() }); }
 async function toggleItem(o, key, force) {
-  const items = o.items.map(i => i.key === key ? { ...i, done: force ?? !i.done } : i);
+  const items = o.items.map(i => i.key === key ? { ...i, done: force === undefined || force === null ? !i.done : force } : i);
   const all = items.every(i => i.done);
   const patch = { items, status: all ? "ready" : "making" };
   if (all) patch.readyAt = Date.now();
@@ -442,7 +442,7 @@ async function cocktailDB(name) {
     for (let i = 1; i <= 15; i++) { const g = d["strIngredient" + i]; if (g && g.trim()) ing.push([(d["strMeasure" + i] || "").trim() || "to taste", g.trim()]); }
     return { source: `From TheCocktailDB${norm(d.strDrink) !== norm(name) ? ` (closest match: ${d.strDrink})` : ""}`,
       method: d.strCategory || "Cocktail", glass: d.strGlass || "", ice: "", ing,
-      steps: (d.strInstructions || "").split(/(?<=[.!])\s+/).filter(Boolean), garnish: "" };
+      steps: ((d.strInstructions || "").match(/[^.!]+[.!]*/g) || []).map(x => x.trim()).filter(Boolean), garnish: "" };
   } catch (e) { return null; }
 }
 function formula(name) {
@@ -480,7 +480,7 @@ function openRecipe(drinkId, orderId, itemKey) {
     : byId[drinkId] || { name: drinkId, glass: "rocks", color: "#888888", tagline: "" };
   const r = custom ? null : RECIPES[drinkId], s = summary[drinkId];
   $("#side").innerHTML = `<button class="x" aria-label="Close">×</button>
-    <div class="r-head">${drinkSVG(d)}<div><h2>${esc(d.name)}</h2><p>${o ? "For " + esc(o.guest) : esc(d.tagline || "")}</p>${custom ? `<p class="src">Custom order</p>` : starsHTML(s?.avg, s?.n)}</div></div>
+    <div class="r-head">${drinkSVG(d)}<div><h2>${esc(d.name)}</h2><p>${o ? "For " + esc(o.guest) : esc(d.tagline || "")}</p>${custom ? `<p class="src">Custom order</p>` : starsHTML(s && s.avg, s && s.n)}</div></div>
     <div id="rbody">${custom ? `<p class="src">Looking up a recipe…</p>` : r ? recipeBody(r) : `<p>No recipe saved for this drink yet.</p>`}</div>
     ${custom ? webLink(d.name) : ""}
     ${item ? `<button class="btn ${item.done ? "ghost" : "green"}" id="markBtn" style="width:100%;margin-top:14px;min-height:56px">${item.done ? "Mark as not done" : "✓ Mark this drink done"}</button>` : ""}`;
@@ -495,7 +495,7 @@ function openRecipe(drinkId, orderId, itemKey) {
 }
 function openBook() {
   $("#side").innerHTML = `<button class="x" aria-label="Close">×</button><h2 style="font-size:32px;margin-top:8px">Recipe book</h2>
-    <div class="book">${MENU.map(d => { const s = summary[d.id]; return `<button data-book="${d.id}">${drinkSVG(d)}<b>${esc(d.name)}</b>${starsHTML(s?.avg, s?.n)}</button>`; }).join("")}</div>`;
+    <div class="book">${MENU.map(d => { const s = summary[d.id]; return `<button data-book="${d.id}">${drinkSVG(d)}<b>${esc(d.name)}</b>${starsHTML(s && s.avg, s && s.n)}</button>`; }).join("")}</div>`;
   $("#recipe").classList.add("on");
 }
 function closeRecipe() { histOpen = false; $("#recipe").classList.remove("on"); }
@@ -586,7 +586,7 @@ function openHistory() {
 function renderHistory() {
   if (!histOpen || !$("#hlist")) return;
   const q = ($("#hq").value || "").trim().toLowerCase();
-  const match = (o, name) => !q || o.guest.toLowerCase().includes(q) || (name ?? o.items.map(i => i.name).join(" ")).toLowerCase().includes(q);
+  const match = (o, name) => !q || o.guest.toLowerCase().includes(q) || (name != null ? name : o.items.map(i => i.name).join(" ")).toLowerCase().includes(q);
   const all = orders.slice().sort((a, b) => b.createdAt - a.createdAt);
   const drinks = all.reduce((a, o) => a + o.items.length, 0), guests = new Set(all.map(o => o.guest.trim().toLowerCase())).size;
   $("#hstats").innerHTML = [[all.length, "orders"], [drinks, "drinks"], [guests, "guests"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("");

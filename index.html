@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.2";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.3";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -226,7 +226,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 
-<script src="common.js?v=6"></script>
+<script src="common.js?v=7"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -274,7 +274,7 @@ function cardHTML(d, n) {
   return `<button class="card" data-id="${d.id}">
     <span class="band" style="background:${d.featured ? "var(--red)" : "var(--green)"}">${d.featured ? "Holiday special" : "Craft cocktail"}</span>
     <div class="art">${drinkSVG(d)}</div>
-    <div class="cb"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</div></button>`;
+    <div class="cb"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s && s.avg, s && s.n)}</div></button>`;
 }
 function renderMenu() {
   const feat = MENU.filter(d => d.featured), craft = MENU.filter(d => !d.featured);
@@ -299,7 +299,7 @@ function openDetail(id) {
     <p class="d-tag">${esc(d.tagline)}</p>
     <div class="d-meta"><span class="chip">${esc(d.spirit)}</span>${d.notes.map(n => `<span class="chip">${esc(n)}</span>`).join("")}${d.contains ? `<span class="chip warn">Contains ${esc(d.contains.toLowerCase())}</span>` : ""}</div>
     <p class="d-desc">${esc(d.description)}</p>
-    <div class="d-rate">${starsHTML(s?.avg, s?.n)}</div>
+    <div class="d-rate">${starsHTML(s && s.avg, s && s.n)}</div>
     <div class="qtyrow"><div class="stepper"><button data-q="-1" aria-label="One fewer">−</button><output id="dq">1</output><button data-q="1" aria-label="One more">+</button></div>
     <button class="btn" id="addBtn">Add to order</button></div>`;
   $("#detailSheet").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { detailQty = Math.max(1, Math.min(6, detailQty + +b.dataset.q)); $("#dq").textContent = detailQty; });
@@ -330,7 +330,7 @@ function renderCart() {
       <button class="btn ghost" id="moreBtn" style="width:100%;margin-top:10px">Add more drinks</button>`
       : `<p class="empty">Your order is empty.</p>`}`;
   $("#cartSheet").querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
-    const id = b.dataset.c, note = $("#note")?.value || ""; cart[id] = Math.max(0, cart[id] + +b.dataset.q); if (!cart[id]) delete cart[id];
+    const id = b.dataset.c, note = ($("#note") || {}).value || ""; cart[id] = Math.max(0, cart[id] + +b.dataset.q); if (!cart[id]) delete cart[id];
     renderCart(); renderCartBar(); if ($("#note")) $("#note").value = note;
   });
   const sb = $("#submitBtn"); if (sb) sb.onclick = submitOrder;
@@ -365,8 +365,8 @@ function watchOrder(oid) {
       me.seen[oid] = o.status; save();
       if (prev && o.status !== "new") {
         const [t, b] = MSG[o.status];
-        if (o.status === "making") { toast(t, b); chime("making"); try { navigator.vibrate?.(120); } catch (e) {} }
-        if (o.status === "ready") { toast(t, b, "gold", 9000); chime("ready"); try { navigator.vibrate?.([200, 100, 200, 100, 400]); } catch (e) {} sysNotify("Your drinks are ready! 🍸", "Head down to the basement bar to pick them up."); }
+        if (o.status === "making") { toast(t, b); chime("making"); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+        if (o.status === "ready") { toast(t, b, "gold", 9000); chime("ready"); try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) {} sysNotify("Your drinks are ready! 🍸", "Head down to the basement bar to pick them up."); }
       }
     }
     checkRatings();
@@ -420,7 +420,7 @@ function openRating(o) {
     for (const [drinkId, stars] of Object.entries(picks)) await s.addRating({ drinkId, stars, guest: me.name, orderId: o.id, createdAt: Date.now() });
     finish(); toast("Thanks for rating!", "Ready for another? Pick from the menu anytime.", "gold");
   };
-  openSheet("rate"); chime("ok"); try { navigator.vibrate?.(100); } catch (e) {}
+  openSheet("rate"); chime("ok"); try { navigator.vibrate && navigator.vibrate(100); } catch (e) {}
   sysNotify("How was your drink?", "Give it a quick star rating to help other guests.");
 }
 

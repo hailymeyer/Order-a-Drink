@@ -198,7 +198,7 @@ ${rimDeco}${garn}</svg>`;
     const full = Math.round(avg);
     return `<span class="stars" aria-label="${avg.toFixed(1)} out of 5 stars"><span class="on">${"★".repeat(full)}</span><span class="off">${"★".repeat(5 - full)}</span> <b>${avg.toFixed(1)}</b> <small>(${n})</small></span>`;
   }
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let actx = null;
   function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
   /* Christmas jingles (public-domain melodies), played as glockenspiel bells.

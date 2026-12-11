@@ -212,7 +212,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .starpick{display:flex;gap:2px;margin-top:2px}
 .starpick button{font-size:32px;width:44px;height:44px;color:#d9c7a3;line-height:1}
 .starpick button.on{color:var(--star)}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:20;width:min(92vw,480px);background:var(--ink);color:#fff8ec;border-radius:10px;padding:14px 18px;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s;display:grid;gap:2px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:70;width:min(92vw,480px);background:var(--ink);color:#fff8ec;border-radius:10px;padding:14px 18px;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s;display:grid;gap:2px}
 .toast.on{transform:translate(-50%,0)}.toast b{font-size:17px}
 .toast.gold{background:var(--gold);color:var(--ink)}
 </style>
@@ -440,5 +440,6 @@ getStore().then(s => {
 if (me.name) showMenu(); else $("#nameInput").focus();
 }
 </script>
+<script src="ad.js?v=1"></script>
 </body>
 </html>

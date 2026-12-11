@@ -137,3 +137,13 @@ Tap **History** on the iPad to see every order tonight, updating live:
 Search by guest or drink name. **Copy as spreadsheet** copies everything, one row per drink, to paste into Excel or Google Sheets. **Download CSV** saves the same as a file.
 
 Test orders show up here too. Delete the `orders` collection in Firebase before the party to start fresh.
+
+## The "Red Beard" ad
+
+Guest phones show a 20-second, 5-slide ESOP Partners parody ad (`ad.js`, photos in `images/ad-*.jpg`).
+
+- First appears after **10 minutes** of using the app, then every **30 minutes**. Only time with the page open counts, and the clock carries over if they close and reopen it.
+- It waits until the guest is on the menu with nothing open, so it never interrupts ordering. Drink-ready alerts still show on top of it.
+- **Skip Ad** unlocks at 0:15; otherwise it ends on its own at 0:20.
+- To test it, open the guest link with `?ad` on the end. The first ad comes after 5 seconds, then every 60 seconds.
+- Change the timing at the top of `ad.js` (`FIRST` and `EVERY`, in seconds).

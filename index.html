@@ -3,64 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e1d17">
-<title>The Basement Bar — Order a drink</title>
+<meta name="theme-color" content="#9e2b25">
+<title>Heartland Holiday Harvest — Order a drink</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, festive house-party bar — a host's handwritten menu card by firelight
-   IDEA: a printed holiday cocktail menu, each drink a little illustrated card
-   PICTURE: illustrated glasses glowing on deep evergreen
-   COLOUR/TYPE: evergreen night, brass gold, cranberry accent; Young Serif + Figtree
-   LAYOUT: one column on phones, card grids, sheets slide up from the bottom */
-:root{--bg:#0e1d17;--bg2:#15291f;--card:#1a3126;--line:#2c4a3b;--ink:#f6efe2;--mute:#b9c4b8;--gold:#e5bd5f;--red:#d8354a;--green:#5fbf7f}
+/* VOICE: friendly Midwest holiday party, a nod to TI-TRUST's farm roots
+   IDEA: a red barn and a rack of seed packets, each drink a "variety"
+   PICTURE: barn header, seed-packet cards with the drink photos
+   COLOUR/TYPE: barn red, pine green, harvest gold on warm wheat; Arvo + Source Sans 3
+   LAYOUT: one column on phones, two-across packets, sheets slide up from the bottom */
+:root{--bg:#f3e7cc;--bg2:#fbf3e2;--card:#fffaf0;--line:#d9c7a3;--ink:#2e2218;--mute:#6b5a47;--gold:#f2c14e;--red:#9e2b25;--barn:#7a1f1a;--green:#2f5d3a;--star:#b7791f}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#1f3d2f,transparent),var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
-h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Arvo,Georgia,serif;font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:860px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:999px;background:var(--gold);color:#1b1407;font-weight:800;font-size:17px}
-.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:8px;background:var(--green);color:#fff8ec;font-weight:700;font-size:17px}
+.btn.red{background:var(--red);color:#fff8ec}.btn.ghost{background:transparent;border:2px solid var(--ink);color:var(--ink)}
 .btn[disabled]{opacity:.45}
 .hidden{display:none!important}
-.dimg{display:block;background:#fff;border-radius:14px;object-fit:cover;aspect-ratio:1}
-.stars{color:var(--mute);font-size:14px;white-space:nowrap}.stars .on{color:var(--gold)}.stars .off{color:#3d5a4b}.stars.none{font-size:13px}
+.dimg{display:block;background:#fff;object-fit:cover;aspect-ratio:1}
+.stars{color:var(--mute);font-size:14px;white-space:nowrap;font-weight:700}.stars .on{color:var(--star)}.stars .off{color:#d9c7a3}.stars.none{font-size:13px;font-weight:400}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
-.brand{font-family:"Young Serif",serif;font-size:20px;color:var(--gold);display:flex;align-items:center;gap:8px}
-.who{font-size:14px;color:var(--mute);text-align:right}.who button{color:var(--gold);text-decoration:underline;padding:6px 0}
-.demo{background:#3a2a10;color:#f5d58a;font-size:13px;text-align:center;padding:6px 12px}
+.demo{background:#2e2218;color:#f2c14e;font-size:13px;text-align:center;padding:6px 12px}
+.barn{background:var(--red);color:#fff8ec;padding-top:env(safe-area-inset-top)}
+.barn-in{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
+.barn svg{flex:none;width:84px;height:84px}
+.est{font-family:Arvo,serif;font-weight:700;font-size:14px;color:var(--gold)}
+.title{font-family:Arvo,serif;font-weight:700;font-size:clamp(22px,6vw,30px);line-height:1.1;display:block}
+.who{font-size:14px;color:#f6dcd6;display:block;margin-top:2px}.who button{color:#fff8ec;text-decoration:underline;padding:6px 0;margin-left:4px}
+.stripe{height:10px;background:repeating-linear-gradient(90deg,var(--green) 0 18px,var(--gold) 18px 36px)}
 </style>
 <div id="demoBar" class="demo hidden">Demo mode: orders only sync between tabs on this device. Add your Firebase settings to go live.</div>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5L12 14.6 7.1 17.2l.9-5.5-4-3.9 5.6-.8z" fill="#e5bd5f"/></svg><span id="barName">The Basement Bar</span></div>
-    <div class="who hidden" id="who">Ordering as <b id="whoName"></b><br><button id="changeName">Change name</button></div>
-  </header>
-</div>
+<header class="barn">
+  <div class="wrap barn-in">
+    <svg viewBox="0 0 96 96" aria-hidden="true">
+      <path d="M8 44 L48 12 L88 44 L88 92 L8 92 Z" fill="#7a1f1a" stroke="#f7efe0" stroke-width="3"/>
+      <rect x="28" y="54" width="40" height="38" fill="#9e2b25" stroke="#f7efe0" stroke-width="3"/>
+      <path d="M28 54 L68 92 M68 54 L28 92" stroke="#f7efe0" stroke-width="3"/>
+      <rect x="40" y="28" width="16" height="14" fill="#f2c14e" stroke="#f7efe0" stroke-width="2"/>
+      <path d="M48 2 L50 7 L55 7 L51 10 L52.5 15 L48 12 L43.5 15 L45 10 L41 7 L46 7 Z" fill="#f2c14e"/>
+    </svg>
+    <div>
+      <span class="est">TI-TRUST · Since 1956</span>
+      <span class="title">Heartland Holiday Harvest</span>
+      <span class="who hidden" id="who">Pull up a hay bale, <b id="whoName"></b> <button id="changeName">Change name</button></span>
+    </div>
+  </div>
+</header>
+<div class="stripe"></div>
 
 <!-- WELCOME -->
 <style>
-.welcome{padding-top:10px;padding-bottom:40px;display:grid;gap:26px}
-.hero{display:flex;justify-content:center;align-items:center;gap:10px;padding-top:6px}
-.hero .dimg{width:31%;max-width:200px;border-radius:20px;box-shadow:0 18px 30px rgba(0,0,0,.4);transform:rotate(-4deg)}
+.welcome{padding-top:22px;padding-bottom:40px;display:grid;gap:24px}
+.hero{display:flex;justify-content:center;align-items:center;gap:10px}
+.hero .dimg{width:31%;max-width:200px;border:2px solid var(--ink);border-radius:4px;box-shadow:0 12px 24px rgba(46,34,24,.25);transform:rotate(-4deg)}
 .hero .dimg:nth-child(2){width:36%;max-width:230px;transform:translateY(-8px);z-index:1}.hero .dimg:nth-child(3){transform:rotate(4deg)}
-.welcome h1{font-size:clamp(34px,9vw,52px);text-align:center}
-.welcome p{color:var(--mute);text-align:center;margin:8px auto 0;max-width:34ch}
+.welcome h1{font-size:clamp(32px,8.5vw,48px);text-align:center;color:var(--green)}
+.welcome p{color:var(--mute);text-align:center;margin:8px auto 0;max-width:36ch}
 .namebox{display:grid;gap:12px;max-width:420px;width:100%;margin:0 auto}
-.namebox label{font-weight:600}
-.namebox input{font:inherit;font-size:18px;min-height:54px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}
+.namebox label{font-weight:700}
+.namebox input{font:inherit;font-size:18px;min-height:54px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
 </style>
 <main class="wrap welcome" id="welcome">
   <div class="hero" id="hero"></div>
-  <div><h1>Welcome to the bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready downstairs.</p></div>
+  <div><h1>Welcome to the barn bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready at <b id="barName">the bar</b> downstairs.</p></div>
   <form class="namebox" id="nameForm">
     <label for="nameInput">What's your name?</label>
     <input id="nameInput" autocomplete="given-name" maxlength="30" placeholder="So the bartender knows who it's for" required>
@@ -70,37 +85,36 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <!-- MENU -->
 <style>
-.menu{display:none}
+.menu{display:none;padding-top:16px}
 .menu.on{display:block}
-.myorders{display:grid;gap:12px;margin:6px 0 22px}
-.ord{border-radius:18px;padding:16px 18px;background:var(--card);border:1.5px solid var(--line);display:grid;gap:10px}
-.ord.ready{border-color:var(--gold);background:linear-gradient(135deg,#3b3112,#1a3126 70%);animation:glow 1.6s ease-in-out infinite alternate}
-@keyframes glow{to{box-shadow:0 0 0 6px rgba(229,189,95,.18)}}
+.myorders{display:grid;gap:12px;margin:0 0 10px}
+.ord{border-radius:6px;padding:14px 16px;background:var(--card);border:2px solid var(--ink);display:grid;gap:10px}
+.ord.ready{border-color:var(--red);background:#fff3cf;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 6px rgba(158,43,37,.18)}}
 .ord-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.ord-h h3{font-size:21px}.ord-h small{color:var(--mute);white-space:nowrap}
+.ord-h h3{font-size:20px}.ord.ready h3{color:var(--red)}.ord-h small{color:var(--mute);white-space:nowrap}
 .ord-items{color:var(--mute);font-size:15px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.steps div{height:6px;border-radius:3px;background:#2f4b3d}.steps div.on{background:var(--gold)}
+.steps div{height:7px;border-radius:2px;background:#e3d4b3}.steps div.on{background:var(--green)}
 .steplbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)}
-.steplbl span.on{color:var(--ink);font-weight:600}
-.sec{margin:26px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.sec h2{font-size:28px}.sec span{color:var(--mute);font-size:14px}
-.sec.xmas h2{color:var(--gold)}
+.steplbl span.on{color:var(--ink);font-weight:700}
+.sec{margin:22px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sec h2{font-size:25px;color:var(--green)}.sec span{color:var(--mute);font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.feat{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px 14px;text-align:left;display:grid;gap:4px;align-content:start;transition:transform .15s}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:4px;overflow:hidden;text-align:left;display:flex;flex-direction:column;transition:transform .15s}
 .card:active{transform:scale(.97)}
-.card.feat{background:linear-gradient(180deg,#3a1820,#1a3126 62%);border-color:#5a2a33}
-.card .art .dimg{width:100%;height:auto;margin-bottom:6px}
-.card h3{font-size:18px}.card p{margin:0;font-size:13px;color:var(--mute)}
-.badge{justify-self:start;font-size:11px;font-weight:800;color:#2a1a05;background:var(--gold);border-radius:999px;padding:2px 9px;letter-spacing:.02em}
+.card .band{color:#fff8ec;font-family:Arvo,serif;font-weight:700;font-size:12px;padding:5px 9px}
+.card .art .dimg{width:100%;height:auto;border-bottom:2px dashed #c9b48e}
+.card .cb{padding:8px 9px 11px;display:grid;gap:3px}
+.card h3{font-size:15px}.card p{margin:0;font-size:13px;color:var(--mute);line-height:1.35}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:30px 0 0}
 </style>
 <main class="wrap menu" id="menu">
   <section class="myorders" id="myOrders" aria-live="polite"></section>
-  <div class="sec xmas"><h2>Christmas features</h2><span>Only this weekend</span></div>
+  <div class="sec"><h2>This season’s crop</h2><span>Holiday specials</span></div>
   <div class="grid feat" id="featGrid"></div>
-  <div class="sec"><h2>Craft cocktails</h2><span>House classics</span></div>
+  <div class="sec"><h2>Year-round favorites</h2><span>Craft cocktails</span></div>
   <div class="grid" id="craftGrid"></div>
   <p class="foot" id="alertsRow"></p>
   <p class="foot">Please drink responsibly — water and soft drinks are always free at the bar.</p>
@@ -108,54 +122,54 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <!-- CART BUTTON -->
 <style>
-.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(18px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,transparent);z-index:5;display:flex;justify-content:center}
-.cartbar .btn{width:100%;max-width:520px;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.cartbar .count{background:#1b1407;color:var(--gold);border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px;padding:0 8px}
+.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,rgba(243,231,204,0));z-index:5;display:flex;justify-content:center}
+.cartbar .btn{width:100%;max-width:520px;justify-content:space-between;box-shadow:0 10px 24px rgba(46,34,24,.3)}
+.cartbar .count{background:var(--gold);color:var(--ink);border-radius:6px;min-width:32px;height:32px;display:grid;place-items:center;font-size:15px;padding:0 8px}
 </style>
-<div class="cartbar hidden" id="cartBar"><button class="btn" id="openCart"><span>Review order</span><span class="count" id="cartCount">0</span></button></div>
+<div class="cartbar hidden" id="cartBar"><button class="btn" id="openCart"><span>Check my basket</span><span class="count" id="cartCount">0</span></button></div>
 
 <!-- SHEETS -->
 <style>
-.scrim{position:fixed;inset:0;background:rgba(3,8,6,.66);z-index:10;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim{position:fixed;inset:0;background:rgba(46,34,24,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{background:var(--bg2);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:14px 22px calc(22px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s;border-top:1.5px solid var(--line)}
+.sheet{background:var(--bg2);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 22px calc(22px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s;border-top:4px solid var(--red)}
 .scrim.on .sheet{transform:none}
-@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:26px;border:1.5px solid var(--line)}}
-.grab{width:44px;height:5px;border-radius:3px;background:#3d5a4b;margin:0 auto 8px}
-.x{float:right;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:22px;line-height:1}
-.d-art{width:min(66vw,270px);margin:0 auto;display:block}.d-art .dimg{width:100%;height:auto;border-radius:22px}
-.d-name{font-size:clamp(30px,8vw,40px);text-align:center;margin-top:4px}
-.d-tag{text-align:center;color:var(--gold);font-weight:600;margin:6px 0 0}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:12px;border:2px solid var(--ink);border-top:6px solid var(--red)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.x{float:right;width:44px;height:44px;border-radius:50%;background:var(--card);border:2px solid var(--line);font-size:22px;line-height:1}
+.d-art{width:min(66vw,270px);margin:0 auto;display:block}.d-art .dimg{width:100%;height:auto;border:2px solid var(--ink);border-radius:4px}
+.d-name{font-size:clamp(28px,7.5vw,38px);text-align:center;margin-top:10px}
+.d-tag{text-align:center;color:var(--red);font-weight:700;margin:6px 0 0}
 .d-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0}
-.chip{font-size:13px;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute)}
-.chip.warn{border-color:#7a5a20;color:#f5d58a}
+.chip{font-size:13px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;color:var(--mute)}
+.chip.warn{border-color:var(--star);color:#7a4f0e;background:#fff3cf}
 .d-desc{font-size:17px;margin:0 0 16px}
 .d-rate{text-align:center;margin-bottom:18px}
 .qtyrow{display:flex;gap:12px;align-items:center}
-.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;height:50px}
+.stepper{display:flex;align-items:center;border:2px solid var(--ink);border-radius:8px;height:52px;background:var(--card)}
 .stepper button{width:48px;height:48px;font-size:24px}.stepper output{min-width:28px;text-align:center;font-weight:800;font-size:18px}
 .qtyrow .btn{flex:1}
 .c-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.c-row .dimg{width:56px;height:56px;border-radius:10px}.c-row b{font-family:"Young Serif",serif;font-weight:400;font-size:18px}
-.c-row .stepper{height:42px}.c-row .stepper button{width:40px;height:40px}
-.note{width:100%;font:inherit;font-size:16px;margin:16px 0;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:70px}
-.sheet h2{font-size:28px;margin:6px 0 10px}
+.c-row .dimg{width:56px;height:56px;border-radius:4px;border:1.5px solid var(--line)}.c-row b{font-family:Arvo,serif;font-size:16px}
+.c-row .stepper{height:44px}.c-row .stepper button{width:40px;height:40px}
+.note{width:100%;font:inherit;font-size:16px;margin:16px 0;padding:12px 14px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:70px}
+.sheet h2{font-size:26px;margin:6px 0 10px;color:var(--green)}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
 .rate-row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.rate-row .dimg{width:52px;height:52px;border-radius:10px}
+.rate-row .dimg{width:52px;height:52px;border-radius:4px;border:1.5px solid var(--line)}
 .starpick{display:flex;gap:2px;margin-top:2px}
-.starpick button{font-size:32px;width:44px;height:44px;color:#3d5a4b;line-height:1}
-.starpick button.on{color:var(--gold)}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:20;width:min(92vw,480px);background:var(--ink);color:#13201a;border-radius:18px;padding:14px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);transition:transform .3s;display:grid;gap:2px}
+.starpick button{font-size:32px;width:44px;height:44px;color:#d9c7a3;line-height:1}
+.starpick button.on{color:var(--star)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:20;width:min(92vw,480px);background:var(--ink);color:#fff8ec;border-radius:10px;padding:14px 18px;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s;display:grid;gap:2px}
 .toast.on{transform:translate(-50%,0)}.toast b{font-size:17px}
-.toast.gold{background:var(--gold);color:#1b1407}
+.toast.gold{background:var(--gold);color:var(--ink)}
 </style>
 <div class="scrim" id="detail" role="dialog" aria-modal="true" aria-labelledby="dName"><div class="sheet" id="detailSheet"></div></div>
 <div class="scrim" id="cart" role="dialog" aria-modal="true" aria-label="Your order"><div class="sheet" id="cartSheet"></div></div>
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 
-<script src="common.js?v=2"></script>
+<script src="common.js?v=3"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -175,7 +189,7 @@ let summary = {};         // ratings by drink
 let store = null;
 
 $("#barName").textContent = CONFIG.barName;
-document.title = CONFIG.barName + " — Order a drink";
+document.title = "Heartland Holiday Harvest — Order a drink";
 $("#hero").innerHTML = ["cranberry-fizz", "fiduciary-flurry", "prudent-man-old-fashioned"].map(id => drinkSVG(byId[id])).join("");
 
 /* ---- screens ---- */
@@ -195,16 +209,17 @@ $("#changeName").addEventListener("click", () => {
 });
 
 /* ---- menu cards ---- */
-function cardHTML(d) {
+function cardHTML(d, n) {
   const s = summary[d.id];
-  return `<button class="card${d.featured ? " feat" : ""}" data-id="${d.id}">
+  return `<button class="card" data-id="${d.id}">
+    <span class="band" style="background:${n % 2 ? "var(--green)" : "var(--red)"}">Variety No. ${n + 1}</span>
     <div class="art">${drinkSVG(d)}</div>
-    ${d.featured ? `<span class="badge">Holiday special</span>` : ""}
-    <h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</button>`;
+    <div class="cb"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</div></button>`;
 }
 function renderMenu() {
-  $("#featGrid").innerHTML = MENU.filter(d => d.featured).map(cardHTML).join("");
-  $("#craftGrid").innerHTML = MENU.filter(d => !d.featured).map(cardHTML).join("");
+  const feat = MENU.filter(d => d.featured), craft = MENU.filter(d => !d.featured);
+  $("#featGrid").innerHTML = feat.map((d, i) => cardHTML(d, i)).join("");
+  $("#craftGrid").innerHTML = craft.map((d, i) => cardHTML(d, i + feat.length)).join("");
 }
 document.addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openDetail(c.dataset.id); });
 

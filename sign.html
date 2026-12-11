@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bar QR sign</title>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* Printable QR table sign — print from your browser, 2 signs per letter page */
 *{box-sizing:border-box}
-body{margin:0;background:#ddd;font-family:Figtree,sans-serif}
+body{margin:0;background:#ddd;font-family:"Source Sans 3",sans-serif}
 .page{display:grid;gap:0;justify-items:center;padding:20px}
-.sign{width:7.5in;height:5in;background:#0e1d17;color:#f6efe2;border-radius:18px;display:grid;grid-template-columns:1fr 2.6in;align-items:center;gap:.35in;padding:.45in .5in;margin-bottom:.25in;border:3px solid #e5bd5f}
-h1{font-family:"Young Serif",serif;font-weight:400;font-size:44px;line-height:1.05;margin:0 0 10px;color:#e5bd5f}
+.sign{width:7.5in;height:5in;background:#f3e7cc;color:#2e2218;border-radius:10px;border-top:.35in solid #9e2b25;display:grid;grid-template-columns:1fr 2.6in;align-items:center;gap:.35in;padding:.45in .5in;margin-bottom:.25in;border-left:3px solid #2e2218;border-right:3px solid #2e2218;border-bottom:3px solid #2e2218}
+h1{font-family:Arvo,serif;font-weight:700;font-size:42px;line-height:1.05;margin:0 0 10px;color:#9e2b25}
+.est{font-family:Arvo,serif;font-weight:700;color:#2f5d3a;font-size:16px;margin:0 0 6px}
 p{font-size:19px;margin:0 0 10px;line-height:1.35}
-small{color:#b9c4b8;font-size:14px}
-.qr{background:#fff;padding:14px;border-radius:12px;width:2.6in;height:2.6in;display:grid;place-items:center}
+small{color:#6b5a47;font-size:14px}
+.qr{background:#fff;padding:14px;border-radius:6px;border:3px solid #2e2218;width:2.6in;height:2.6in;display:grid;place-items:center}
 .qr img,.qr canvas{width:100%!important;height:auto!important}
 .tools{text-align:center;padding:16px;font-size:15px}
 .tools input{width:min(520px,90vw);font:inherit;padding:10px;border-radius:8px;border:1px solid #999}
@@ -28,7 +29,7 @@ small{color:#b9c4b8;font-size:14px}
 </div>
 <div class="page" id="page"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="common.js?v=2"></script>
+<script src="common.js?v=3"></script>
 <script>
 {
 const guestUrl = new URL("index.html", location.href).href;
@@ -37,7 +38,7 @@ function draw() {
   const page = document.getElementById("page"); page.innerHTML = "";
   for (let i = 0; i < 2; i++) {
     const s = document.createElement("div"); s.className = "sign";
-    s.innerHTML = `<div><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Christmas specials + craft cocktails</small></div><div class="qr"></div>`;
+    s.innerHTML = `<div><p class="est">TI-TRUST · Heartland Holiday Harvest</p><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Holiday specials + year-round craft cocktails</small></div><div class="qr"></div>`;
     s.querySelector("b").textContent = BB.CONFIG.barName;
     page.appendChild(s);
     new QRCode(s.querySelector(".qr"), { text: input.value, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });

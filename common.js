@@ -218,15 +218,15 @@ ${rimDeco}${garn}</svg>`;
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = "sine"; o.frequency.value = f * m;
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol * a, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(g).connect(dest); o.start(at); o.stop(at + dur + 0.05);
+      o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + 0.05);
     });
     let noise = null;
-    if (tune.sleigh) { noise = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (tune.sleigh) { noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const shake = at => {
       const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
       s.buffer = noise; bp.type = "bandpass"; bp.frequency.value = 7500; bp.Q.value = 1.2;
       g.gain.setValueAtTime(vol * 0.9, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
-      s.connect(bp).connect(g).connect(dest); s.start(at); s.stop(at + 0.12);
+      s.connect(bp); bp.connect(g); g.connect(dest); s.start(at); s.stop(at + 0.12);
     };
     const start = t;
     tune.notes.forEach(([n, b]) => { ding(t, NOTE[n], Math.max(0.5, b * tune.beat * 2.2)); t += b * tune.beat; });

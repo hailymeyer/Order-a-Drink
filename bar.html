@@ -27,10 +27,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .dimg{display:block;background:#fff;border-radius:4px;object-fit:cover;aspect-ratio:1}
 .stars{color:var(--mute);font-size:14px;white-space:nowrap}.stars .on{color:var(--star)}.stars .off{color:#d9c7a3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Older iPads (Safari 12–14) ignore flexbox "gap": add spacing another way */
+@supports not (aspect-ratio:1/1){.top>*{margin:4px 6px}.tally span{margin-right:6px}.acts .btn,.hacts .btn{margin:4px}.facts span{margin:0 6px 6px 0}.htabs button{margin:0 3px}.wu-row .btn{margin-left:8px}.iname span{margin-left:8px}.tkt-h small,.hrow-h small{margin-left:10px}.step{margin-left:8px}}
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.3";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.4";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -56,7 +58,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 
 <!-- BOARD -->
 <style>
-.top{position:sticky;top:0;z-index:5;background-color:var(--red);background-image:radial-gradient(rgba(255,255,255,.45) 1.3px,transparent 1.8px);background-size:30px 30px;color:#fff8ec;box-shadow:0 6px 0 var(--green);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 12px;}
+.top{position:-webkit-sticky;position:sticky;top:0;z-index:5;background-color:var(--red);background-image:radial-gradient(rgba(255,255,255,.45) 1.3px,transparent 1.8px);background-size:30px 30px;color:#fff8ec;box-shadow:0 6px 0 var(--green);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 12px;}
 .top h1{font-size:24px;color:var(--harvest);margin-right:auto}
 .top .btn.ghost{border-color:#fff8ec;color:#fff8ec}
 .top .btn{min-height:46px;padding:0 14px;font-size:16px}.top{gap:10px}
@@ -118,7 +120,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 
 <!-- RECIPE SHEET -->
 <style>
-.scrim{position:fixed;inset:0;background:rgba(46,34,24,.5);z-index:10;display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(46,34,24,.5);z-index:10;display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
 .side{background:#fbf3e2;width:min(560px,100%);height:100%;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 26px calc(26px + env(safe-area-inset-bottom));border-left:6px solid var(--red);transform:translateX(30px);transition:transform .25s}
 .scrim.on .side{transform:none}
@@ -166,7 +168,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=7"></script>
+<script src="common.js?v=8"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
@@ -298,7 +300,7 @@ function audioOn() {
 const audioReady = () => !!actxB && actxB.state === "running";
 function updateGate() { $("#soundGate").classList.toggle("hidden", !sound || audioReady() || $("#app").classList.contains("hidden")); }
 function out() {
-  if (!outB) { outB = actxB.createDynamicsCompressor(); const g = actxB.createGain(); g.gain.value = 1; outB.connect(g).connect(actxB.destination); }
+  if (!outB) { outB = actxB.createDynamicsCompressor(); const g = actxB.createGain(); g.gain.value = 1; outB.connect(g); g.connect(actxB.destination); }
   return outB;
 }
 function play(kind) {

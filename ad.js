@@ -15,26 +15,26 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.ad{position:fixed;inset:0;z-index:50;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;font-family:"Source Sans 3",system-ui,sans-serif;opacity:0;transition:opacity .35s}
+.ad{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;font-family:"Source Sans 3",system-ui,sans-serif;opacity:0;transition:opacity .35s}
 .ad.on{opacity:1}
-.ad-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.ad-tag{margin-right:8px}.ad-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 .ad-tag{font-size:13px;font-weight:700;background:#f2c14e;color:#111;border-radius:3px;padding:2px 7px}
 .ad-time{font-size:13px;color:#bbb;margin-left:8px}
 .ad-skip{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid rgba(255,255,255,.45);background:rgba(20,20,22,.85);color:#fff;font:700 16px/1 "Source Sans 3",sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer}
 .ad-skip[disabled]{color:#aaa;cursor:default}
-.ad-stage{position:relative;width:min(100vw,62vh,640px);aspect-ratio:1;margin:0 auto;overflow:hidden;background:#000}
-.ad-slide{position:absolute;inset:0;opacity:0;transition:opacity .45s}
+.ad-stage{position:relative;width:min(100vw,62vh,640px);height:min(100vw,62vh,640px);margin:0 auto;overflow:hidden;background:#000}
+.ad-slide{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity .45s}
 .ad-slide.on{opacity:1}
 .ad-slide img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02)}
 .ad-slide.on img{animation:adzoom 4.4s linear forwards}
 @keyframes adzoom{to{transform:scale(1.1)}}
 .ad-cap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:14px 18px;gap:12px;min-height:120px}
-.ad-h{font-family:Arvo,Georgia,serif;font-weight:700;font-size:clamp(34px,10vw,56px);line-height:1.05;text-transform:uppercase;text-wrap:balance}
-.ad-s{font-size:clamp(23px,6.6vw,34px);line-height:1.3;color:#e6e6e6;font-weight:600;max-width:24ch;text-wrap:balance}
+.ad-h{font-family:Arvo,Georgia,serif;font-weight:700;font-size:34px;font-size:clamp(34px,10vw,56px);line-height:1.05;text-transform:uppercase;text-wrap:balance}
+.ad-s{font-size:23px;font-size:clamp(23px,6.6vw,34px);line-height:1.3;color:#e6e6e6;font-weight:600;max-width:24ch;text-wrap:balance}
 .ad-s b{color:#7cc24a}
 .ad-bar{height:5px;background:#333}.ad-bar i{display:block;height:100%;width:0;background:#f2c14e}
 .ad-safe{height:env(safe-area-inset-bottom)}
-.ad-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ad-conf{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
 .ad-conf span{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:adfall linear infinite}
 @keyframes adfall{to{transform:translateY(680px) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){.ad-slide.on img,.ad-conf span{animation:none!important}}`;

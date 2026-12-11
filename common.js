@@ -201,15 +201,41 @@ ${rimDeco}${garn}</svg>`;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let actx = null;
   function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
+  /* Christmas jingles (public-domain melodies), played as glockenspiel bells.
+     Notes are [pitch, beats]; "Jingle Bells" adds sleigh bells. */
+  const NOTE = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, "F#5": 739.99, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5 };
+  const TUNES = {
+    jingle: { beat: 0.21, sleigh: true, notes: [["E5", 1], ["E5", 1], ["E5", 2], ["E5", 1], ["E5", 1], ["E5", 2], ["E5", 1], ["G5", 1], ["C5", 1.5], ["D5", .5], ["E5", 3]] },
+    jingleShort: { beat: 0.2, sleigh: true, notes: [["E5", 1], ["E5", 1], ["E5", 2]] },
+    wishYou: { beat: 0.24, notes: [["D5", 1], ["G5", 1], ["G5", .5], ["A5", .5], ["G5", .5], ["F#5", .5], ["E5", 1], ["E5", 1], ["E5", 1], ["A5", 1], ["A5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 1], ["D5", 2]] },
+    joy: { beat: 0.24, notes: [["C6", 1.5], ["B5", .75], ["A5", .25], ["G5", 1.5], ["F5", .5], ["E5", 1], ["D5", 1], ["C5", 2]] },
+    deck: { beat: 0.2, notes: [["G5", 1.5], ["F5", .5], ["E5", 1], ["D5", 1], ["C5", 1], ["D5", 1], ["E5", 1], ["C5", 2]] }
+  };
+  function playTune(ctx, dest, name, vol = 0.35) {
+    const tune = TUNES[name]; if (!ctx || !tune) return 0;
+    let t = ctx.currentTime + 0.03;
+    const ding = (at, f, dur) => [[1, 1], [2.76, .35], [5.4, .12]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol * a, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(dest); o.start(at); o.stop(at + dur + 0.05);
+    });
+    let noise = null;
+    if (tune.sleigh) { noise = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const shake = at => {
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; bp.type = "bandpass"; bp.frequency.value = 7500; bp.Q.value = 1.2;
+      g.gain.setValueAtTime(vol * 0.9, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
+      s.connect(bp).connect(g).connect(dest); s.start(at); s.stop(at + 0.12);
+    };
+    const start = t;
+    tune.notes.forEach(([n, b]) => { ding(t, NOTE[n], Math.max(0.5, b * tune.beat * 2.2)); t += b * tune.beat; });
+    if (noise) for (let x = start; x < t; x += tune.beat / 2) shake(x);
+    return t - start;
+  }
   function chime(kind) {
     if (!actx) return;
-    const notes = kind === "ready" ? [784, 988, 1175, 1568] : kind === "new" ? [659, 880, 659, 880] : [880, 1175];
-    notes.forEach((f, i) => {
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.16;
-      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.55);
-    });
+    playTune(actx, actx.destination, kind === "ready" ? "wishYou" : kind === "making" ? "joy" : kind === "new" ? "jingle" : "jingleShort", 0.3);
   }
   function sysNotify(title, body) {
     try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body }); } catch (e) {}
@@ -219,5 +245,5 @@ ${rimDeco}${garn}</svg>`;
     return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + " hr ago";
   }
 
-  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo };
+  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo };
 })();

@@ -101,9 +101,9 @@ Guests can type any drink under **Something else?** at the bottom of the menu (f
 
 A **Search the web** button is always there for anything else. Custom drinks aren't included in the star ratings.
 
-## New-order bell
+## New-order jingle
 
-When an order arrives, the iPad plays a loud two-tone "ding-dong" bell and shows a red banner. The bell **repeats every 20 seconds** while any order is still sitting in **Incoming**. Tap **Start this order**, or tap one of its drinks, to stop it. The browser tab title also shows the count, e.g. "(2) New orders!".
+When an order arrives, the iPad plays **Jingle Bells** (with sleigh bells) and shows a red banner. It **repeats every 20 seconds** while any order is still sitting in **Incoming**. Tap **Start this order**, or tap one of its drinks, to stop it. The browser tab title also shows the count, e.g. "(2) New orders!".
 
 - iPads only allow sound after you tap the page. If a **yellow bar** says "Tap here to turn on the new-order bell", tap it once.
 - Use **Test sound** in the header to check the volume before guests arrive. Turn the iPad volume up.
@@ -113,3 +113,15 @@ When an order arrives, the iPad plays a loud two-tone "ding-dong" bell and shows
 ## Walk-up orders (at the bar)
 
 For guests who order in person, tap **+ Walk-up order** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to the queue**. The order joins the end of **Incoming**, behind any orders already waiting, with an "At the bar" tag. It doesn't ring the new-order bell, and works like any other ticket: Start, check off drinks, then **Picked up**.
+
+### Sounds
+
+| When | Where | Jingle |
+|---|---|---|
+| New phone order (repeats every 20 s while waiting) | iPad | Jingle Bells |
+| Last drink of an order checked off | iPad | Deck the Halls |
+| Order sent | Guest phone | Jingle Bells (first 3 notes) |
+| Drinks being made | Guest phone | Joy to the World |
+| Drinks ready for pickup | Guest phone | We Wish You a Merry Christmas |
+
+The melodies are in `TUNES` in `common.js` if you want to change them.

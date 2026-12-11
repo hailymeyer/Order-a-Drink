@@ -219,7 +219,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 
-<script src="common.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -357,7 +357,7 @@ function watchOrder(oid) {
       me.seen[oid] = o.status; save();
       if (prev && o.status !== "new") {
         const [t, b] = MSG[o.status];
-        if (o.status === "making") { toast(t, b); chime("ok"); try { navigator.vibrate?.(120); } catch (e) {} }
+        if (o.status === "making") { toast(t, b); chime("making"); try { navigator.vibrate?.(120); } catch (e) {} }
         if (o.status === "ready") { toast(t, b, "gold", 9000); chime("ready"); try { navigator.vibrate?.([200, 100, 200, 100, 400]); } catch (e) {} sysNotify("Your drinks are ready! 🍸", "Head down to the basement bar to pick them up."); }
       }
     }

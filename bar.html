@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
   <header class="top">
     <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 4 L28 20 L23 20 L31 32 L3 32 L11 20 L6 20 Z" fill="#2f5d3a" stroke="#fff8ec" stroke-width="1.5"/><rect x="14" y="32" width="6" height="6" fill="#6b4a2f"/><circle cx="17" cy="4" r="3" fill="#f2c14e"/></svg><h1 id="title">Bar orders</h1>
     <div class="tally" id="tally"></div>
+    <button class="btn gold" id="walkBtn">+ Walk-up order</button>
     <button class="btn ghost" id="bookBtn">Recipe book</button>
     <button class="btn ghost" id="testBtn">Test sound</button>
     <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
@@ -129,6 +130,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .book button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:left;display:grid;gap:2px}
 .book .dimg{width:72px;height:72px}.book b{font-family:Arvo,serif;font-weight:700;font-size:17px}
+.btn.gold{background:var(--harvest);color:var(--ink)}
+.wu-l{display:block;font-weight:700;margin-bottom:6px}
+.wu-in{width:100%;font:inherit;font-size:18px;min-height:52px;padding:0 14px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+.wu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wu-d{position:relative;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:6px;display:grid;gap:4px;align-content:start;text-align:left;font-size:13px;font-weight:700;line-height:1.2}
+.wu-d .dimg{width:100%;height:auto}
+.wu-d.on{border-color:var(--green);background:#eef5ea}
+.wu-d .q{position:absolute;top:2px;right:2px;background:var(--green);color:#fff8ec;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px}
+.wu-row{display:flex;gap:8px}.wu-row .wu-in{flex:1}
+.wu-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600}
+.step{display:flex;align-items:center;border:2px solid var(--ink);border-radius:8px;flex:none}.step button{width:44px;height:44px;font-size:22px}.step b{min-width:26px;text-align:center}
+.walk{font-family:"Source Sans 3",sans-serif;font-size:12px;font-weight:800;background:var(--harvest);color:var(--ink);border-radius:4px;padding:2px 7px;vertical-align:middle;margin-left:4px;white-space:nowrap}
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
@@ -281,7 +294,7 @@ function play(kind) {
   if (kind === "new") [[0, 1319], [0.32, 988], [0.8, 1319], [1.12, 988]].forEach(([d, f]) => bell(t + d, f, 1.5, 0.55));
   else [[0, 1047], [0.14, 1319], [0.28, 1568], [0.42, 2093]].forEach(([d, f]) => bell(t + d, f, 0.9, 0.3));
 }
-setInterval(() => { if (orders.some(o => o.status === "new")) play("new"); }, 20000);
+setInterval(() => { if (orders.some(o => o.status === "new" && !o.walkup)) play("new"); }, 20000);
 $("#soundGate").onclick = () => { audioOn(); setTimeout(() => play("new"), 200); };
 $("#testBtn").onclick = () => {
   audioOn();
@@ -294,7 +307,7 @@ $("#soundBtn").onclick = () => { sound = !sound; audioOn(); $("#soundBtn").textC
 function detectNew() {
   const ids = new Set(orders.map(o => o.id));
   if (known === null) { known = ids; return; }
-  const fresh = orders.filter(o => !known.has(o.id) && o.status === "new");
+  const fresh = orders.filter(o => !known.has(o.id) && o.status === "new" && !o.walkup);
   known = ids;
   if (!fresh.length) return;
   const o = fresh[fresh.length - 1], n = o.items.length;
@@ -309,7 +322,7 @@ $("#banner").onclick = () => $("#banner").classList.remove("on");
 function ticket(o) {
   const done = o.items.filter(i => i.done).length;
   return `<article class="tkt ${o.status}" data-o="${esc(o.id)}">
-    <div class="tkt-h"><h3>${esc(o.guest)}</h3><small>${timeAgo(o.createdAt)} · ${done}/${o.items.length}</small></div>
+    <div class="tkt-h"><h3>${esc(o.guest)}${o.walkup ? ` <small class="walk">At the bar</small>` : ""}</h3><small>${timeAgo(o.createdAt)} · ${done}/${o.items.length}</small></div>
     ${o.note ? `<div class="note">“${esc(o.note)}”</div>` : ""}
     ${o.items.map(i => `<div class="item${i.done ? " done" : ""}">
       <button class="chk" data-t="${esc(i.key)}" aria-label="Mark ${esc(i.name)} ${i.done ? "not done" : "done"}">✓</button>
@@ -475,6 +488,69 @@ function openBook() {
 }
 function closeRecipe() { $("#recipe").classList.remove("on"); }
 $("#bookBtn").onclick = openBook;
+/* ===== walk-up orders: guests who order in person at the bar =====
+   Saved like a phone order (status "new", so the database rules accept it),
+   then moved straight to Making. walkup:true keeps the bell quiet for it. */
+let wu = { items: {} };
+const WU_CUSTOM = "custom:";
+const wuName = id => id.startsWith(WU_CUSTOM) ? id.slice(WU_CUSTOM.length) : (byId[id] ? byId[id].name : id);
+const wuCount = () => Object.values(wu.items).reduce((a, b) => a + b, 0);
+function openWalkup() {
+  wu = { items: {} };
+  $("#side").innerHTML = `<button class="x" aria-label="Close">×</button>
+    <h2 style="font-size:30px;margin-top:8px">Walk-up order</h2>
+    <p style="margin:6px 0 16px;color:var(--mute)">Tap drinks to add them. Tap again for another.</p>
+    <label class="wu-l" for="wuName">Guest name</label>
+    <input class="wu-in" id="wuName" maxlength="30" autocomplete="off" placeholder="Who's it for?">
+    <h3>Menu</h3>
+    <div class="wu-grid">${MENU.map(d => `<button class="wu-d" data-wu="${d.id}">${drinkSVG(d)}<span>${esc(d.name)}</span><b class="q hidden"></b></button>`).join("")}</div>
+    <h3>Something else</h3>
+    <form class="wu-row" id="wuCustomForm"><input class="wu-in" id="wuCustom" maxlength="40" autocomplete="off" placeholder="e.g. Jack and Coke"><button class="btn green" type="submit">Add</button></form>
+    <h3>This order</h3>
+    <div id="wuList"></div>
+    <textarea class="wu-in" id="wuNote" maxlength="140" placeholder="Note (optional)" style="min-height:64px;padding:10px 14px;margin-top:12px"></textarea>
+    <button class="btn" id="wuSend" style="width:100%;margin-top:14px;min-height:58px" disabled>Add to Making</button>`;
+  $("#side").querySelectorAll("[data-wu]").forEach(b => b.onclick = () => { wu.items[b.dataset.wu] = (wu.items[b.dataset.wu] || 0) + 1; wuRender(); });
+  $("#wuCustomForm").onsubmit = e => {
+    e.preventDefault();
+    const n = $("#wuCustom").value.trim().replace(/\s+/g, " "); if (!n) return;
+    const id = WU_CUSTOM + n; wu.items[id] = (wu.items[id] || 0) + 1; $("#wuCustom").value = ""; wuRender();
+  };
+  $("#wuSend").onclick = wuSubmit;
+  wuRender();
+  $("#recipe").classList.add("on");
+  setTimeout(() => $("#wuName").focus(), 250);
+}
+function wuRender() {
+  $("#side").querySelectorAll("[data-wu]").forEach(b => {
+    const q = wu.items[b.dataset.wu] || 0, badge = b.querySelector(".q");
+    b.classList.toggle("on", q > 0); badge.textContent = q; badge.classList.toggle("hidden", !q);
+  });
+  const ids = Object.keys(wu.items).filter(k => wu.items[k] > 0);
+  $("#wuList").innerHTML = ids.length ? ids.map(id => `<div class="wu-li"><span>${esc(wuName(id))}${id.startsWith(WU_CUSTOM) ? ` <small class="walk">Custom</small>` : ""}</span>
+      <span class="step"><button data-wq="${esc(id)}" data-d="-1" aria-label="One fewer">−</button><b>${wu.items[id]}</b><button data-wq="${esc(id)}" data-d="1" aria-label="One more">+</button></span></div>`).join("")
+    : `<p style="color:var(--mute);margin:0">No drinks yet.</p>`;
+  $("#wuList").querySelectorAll("[data-wq]").forEach(b => b.onclick = () => {
+    const id = b.dataset.wq; wu.items[id] = Math.max(0, (wu.items[id] || 0) + +b.dataset.d); if (!wu.items[id]) delete wu.items[id]; wuRender();
+  });
+  const n = wuCount(), btn = $("#wuSend");
+  btn.disabled = !n; btn.textContent = n ? `Add ${n} drink${n > 1 ? "s" : ""} to Making` : "Add to Making";
+}
+async function wuSubmit() {
+  const btn = $("#wuSend"); btn.disabled = true; btn.textContent = "Adding…";
+  const items = [];
+  Object.entries(wu.items).forEach(([id, q]) => { for (let i = 0; i < q; i++) items.push(id.startsWith(WU_CUSTOM)
+    ? { key: "custom-" + items.length, drinkId: "custom", name: wuName(id), custom: true, done: false }
+    : { key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
+  const guest = $("#wuName").value.trim() || "Walk-up guest";
+  try {
+    const id = await store.createOrder({ guestId: "bar", guest, items, note: $("#wuNote").value.trim(), status: "new", walkup: true, createdAt: Date.now() });
+    await store.updateOrder(id, { status: "making", startedAt: Date.now() });
+    closeRecipe(); banner(`Added ${guest}'s order to Making`);
+  } catch (e) { btn.disabled = false; btn.textContent = "Try again"; banner("Couldn't save the order. Check Wi-Fi."); }
+}
+$("#walkBtn").onclick = openWalkup;
+
 $("#recipe").addEventListener("click", e => {
   const b = e.target.closest("[data-book]");
   if (b) return openRecipe(b.dataset.book);

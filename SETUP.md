@@ -109,3 +109,7 @@ When an order arrives, the iPad plays a loud two-tone "ding-dong" bell and shows
 - Use **Test sound** in the header to check the volume before guests arrive. Turn the iPad volume up.
 - On iPadOS 17 or newer, the bell plays even with Silent mode on. On older versions, turn Silent mode off.
 - **Sound on / off** in the header mutes it.
+
+## Walk-up orders (at the bar)
+
+For guests who order in person, tap **+ Walk-up order** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to Making**. The order goes straight into **Making** with an "At the bar" tag, without the new-order bell, and works like any other ticket: check off drinks, then **Picked up**.

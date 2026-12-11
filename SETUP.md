@@ -90,3 +90,13 @@ Open `https://YOUR-SITE.netlify.app/sign.html` and print it. The QR code already
 - **Uploading to GitHub:** include the `images` folder. Dragging the folder into GitHub's upload page keeps it as a folder.
 - **Clearing test orders before the party:** Firebase console → Firestore → delete the `orders` and `ratings` collections.
 - The PIN keeps guests from casually opening the bar screen, but it isn't real security. A tech-savvy guest who found `bar.html` could read the recipes in the page source. For a house party that's usually fine.
+
+## Custom drinks
+
+Guests can type any drink under **Something else?** at the bottom of the menu (for example "Jack and Coke"). When you tap a custom drink on the iPad, the bar screen finds a recipe in this order:
+
+1. **Common bar recipes** built into `bar.html` (`CALLS` list): Jack and Coke, rum and Coke, vodka soda, gin and tonic, vodka cranberry, screwdriver, whiskey ginger, 7 and 7, ranch water, Malibu and pineapple, Dirty Shirley, Shirley Temple, Arnold Palmer, John Daly, beer, wine, champagne and soft drinks. Add your own by copying an entry.
+2. **TheCocktailDB**, a free online cocktail database, for proper cocktails (margarita, mojito, cosmopolitan…). It shows the closest match.
+3. A **standard formula** for "X and Y" (1½ oz + 4 oz mixer), "X on the rocks", "X neat" or "shot of X".
+
+A **Search the web** button is always there for anything else. Custom drinks aren't included in the star ratings.

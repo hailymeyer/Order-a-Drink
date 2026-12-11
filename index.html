@@ -127,6 +127,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .card .cb{padding:8px 9px 11px;display:grid;gap:3px}
 .card h3{font-size:15px}.card p{margin:0;font-size:13px;color:var(--mute);line-height:1.35}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:30px 0 0}
+.custom{background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:14px;display:grid;gap:8px}
+.custom label{font-weight:700}.custom p{margin:0;font-size:13px;color:var(--mute)}
+.custom-row{display:flex;gap:8px}
+.custom input{flex:1;font:inherit;font-size:17px;min-height:52px;padding:0 14px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink)}
 </style>
 <main class="wrap menu" id="menu">
   <section class="myorders" id="myOrders" aria-live="polite"></section>
@@ -134,6 +138,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   <div class="grid feat" id="featGrid"></div>
   <div class="sec"><h2>Craft cocktails</h2><span>House classics</span></div>
   <div class="grid" id="craftGrid"></div>
+  <div class="sec"><h2>Something else?</h2><span>Any drink you like</span></div>
+  <form class="custom" id="customForm">
+    <label for="customInput">Order a drink that isn't on the menu</label>
+    <div class="custom-row"><input id="customInput" maxlength="40" placeholder="e.g. Jack and Coke" autocomplete="off" required><button class="btn red" type="submit">Add</button></div>
+    <p>The bartender will make it if the bar has what it needs.</p>
+  </form>
   <p class="foot" id="alertsRow"></p>
   <div class="cheer"><svg viewBox="0 0 128 96" role="img" aria-label="Snowman and Christmas trees">
       <ellipse cx="64" cy="92" rx="64" ry="10" fill="#ffffff"/>
@@ -209,12 +219,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
 const $ = s => document.querySelector(s);
 const byId = Object.fromEntries(MENU.map(d => [d.id, d]));
+const CUSTOM = "custom:";   // cart key prefix for drinks typed in by the guest
+const customDrink = name => ({ id: CUSTOM + name, name, glass: "highball", color: "#a0522d", ice: "cubes", bubbles: true, garnish: ["lime"] });
+const info = id => byId[id] || (id.startsWith(CUSTOM) ? customDrink(id.slice(CUSTOM.length)) : { name: id, glass: "rocks", color: "#888888" });
 const FAST = /[?&]fast\b/.test(location.search);           // ?fast = 15-second rating delay for testing
 const RATE_MS = FAST ? 15000 : CONFIG.ratingDelayMin * 60000;
 
@@ -291,10 +304,18 @@ function openDetail(id) {
 const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
 function renderCartBar() { const n = cartCount(); $("#cartCount").textContent = n; $("#cartBar").classList.toggle("hidden", !n || !$("#menu").classList.contains("on")); }
 $("#openCart").onclick = () => { renderCart(); openSheet("cart"); };
+$("#customForm").addEventListener("submit", e => {
+  e.preventDefault(); unlockAudio();
+  const n = $("#customInput").value.trim().replace(/\s+/g, " ");
+  if (!n) return;
+  const id = CUSTOM + n; cart[id] = (cart[id] || 0) + 1;
+  $("#customInput").value = ""; $("#customInput").blur(); renderCartBar();
+  toast(`Added ${n}`, "Review your order below when you're ready.");
+});
 function renderCart() {
   const ids = Object.keys(cart).filter(k => cart[k] > 0);
   $("#cartSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button><h2>Your order</h2>
-    ${ids.length ? ids.map(id => `<div class="c-row">${drinkSVG(byId[id])}<b>${esc(byId[id].name)}</b>
+    ${ids.length ? ids.map(id => `<div class="c-row">${drinkSVG(info(id))}<b>${esc(info(id).name)}</b>
       <div class="stepper"><button data-c="${id}" data-q="-1" aria-label="One fewer">−</button><output>${cart[id]}</output><button data-c="${id}" data-q="1" aria-label="One more">+</button></div></div>`).join("")
       + `<textarea class="note" id="note" maxlength="140" placeholder="Anything the bartender should know? (optional — e.g. light ice)"></textarea>
       <button class="btn red" id="submitBtn" style="width:100%">Send ${cartCount()} drink${cartCount() > 1 ? "s" : ""} to the bar</button>
@@ -309,7 +330,7 @@ function renderCart() {
 }
 async function submitOrder() {
   const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "Sending…";
-  const items = []; Object.entries(cart).forEach(([id, q]) => { for (let i = 0; i < q; i++) items.push({ key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
+  const items = []; Object.entries(cart).forEach(([id, q]) => { for (let i = 0; i < q; i++) items.push(id.startsWith(CUSTOM) ? { key: "custom-" + items.length, drinkId: "custom", name: info(id).name, custom: true, done: false } : { key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
   const order = { guestId: me.id, guest: me.name, items, note: ($("#note").value || "").trim(), status: "new", createdAt: Date.now() };
   try {
     const s = await getStore(); const oid = await s.createOrder(order);
@@ -368,7 +389,8 @@ setInterval(() => { checkRatings(); renderOrders(); }, FAST ? 3000 : 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRatings(); });
 function openRating(o) {
   rateOpenFor = o.id;
-  const ids = [...new Set(o.items.map(x => x.drinkId))], picks = {};
+  const ids = [...new Set(o.items.map(x => x.drinkId))].filter(id => byId[id]), picks = {};
+  if (!ids.length) { me.rated[o.id] = true; save(); rateOpenFor = null; return; }
   $("#rateSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button>
     <h2>How ${ids.length > 1 ? "were your drinks" : "was your drink"}, ${esc(me.name)}?</h2>
     <p style="color:var(--mute);margin:0 0 6px">Your stars help other guests choose.</p>

@@ -120,6 +120,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .ing li{display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:19px}
 .ing b{color:var(--gold);text-align:right;white-space:nowrap}
 .how{margin:0;padding-left:24px;font-size:18px}.how li{padding:5px 0}.how b{color:var(--gold)}
+.src{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--green)}
 .prep{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--mute)}
 .book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .book button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:left;display:grid;gap:2px}
@@ -127,7 +128,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -308,22 +309,117 @@ document.addEventListener("click", e => {
   else if (e.target.closest("[data-unready]")) store.updateOrder(o.id, { status: "making" });
 });
 
-/* ===== recipe sheet ===== */
-function openRecipe(drinkId, orderId, itemKey) {
-  const d = byId[drinkId] || { name: drinkId, glass: "rocks", color: "#888", tagline: "" }, r = RECIPES[drinkId], s = summary[drinkId];
-  const o = orderId && find(orderId), item = o && o.items.find(i => i.key === itemKey);
-  $("#side").innerHTML = `<button class="x" aria-label="Close">×</button>
-    <div class="r-head">${drinkSVG(d)}<div><h2>${esc(d.name)}</h2><p>${o ? "For " + esc(o.guest) : esc(d.tagline)}</p>${starsHTML(s?.avg, s?.n)}</div></div>
-    ${r ? `<div class="facts"><span>${esc(r.method)}</span><span>${esc(r.glass)}</span><span>Ice: ${esc(r.ice)}</span></div>
+/* ===== CUSTOM DRINKS — guests can type any drink =====
+   1) common bar "call" drinks below (most popular specs from the web)
+   2) else TheCocktailDB (free online cocktail database), closest match
+   3) else a standard formula for "X and Y", "X on the rocks", "shot of X"
+   A "Search the web" button is always there too. */
+const HB = ["Fill a highball glass with ice.", "Pour the spirit over the ice.", "Top with the mixer and give it one gentle stir."];
+const CALLS = [
+  { names: ["jack and coke", "jack coke", "jack daniels and coke", "whiskey and coke", "whiskey coke", "bourbon and coke", "crown and coke", "jim beam and coke"], glass: "Highball", ice: "Cubes, ¾ full",
+    ing: [["1½ oz", "Jack Daniel’s (or the whiskey they named)"], ["4 oz", "Coca-Cola"]], steps: HB, garnish: "Lime wedge (optional)" },
+  { names: ["rum and coke", "rum coke", "captain and coke", "bacardi and coke", "captain morgan and coke", "cuba libre"], glass: "Highball", ice: "Cubes",
+    ing: [["2 oz", "Rum (Captain Morgan / Bacardi, as asked)"], ["4 oz", "Coca-Cola"], ["squeeze", "Lime (Cuba Libre: ½ oz fresh lime)"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["vodka soda", "vodka and soda", "vodka club soda", "titos soda", "titos and soda"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka"], ["4 oz", "Club soda"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["vodka tonic", "vodka and tonic"], glass: "Highball", ice: "Cubes", ing: [["1½ oz", "Vodka"], ["4 oz", "Tonic water"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["gin and tonic", "gin tonic", "g and t", "gt", "hendricks and tonic"], glass: "Highball or balloon glass", ice: "Plenty of cubes",
+    ing: [["2 oz", "Gin"], ["4 oz", "Tonic water"]], steps: HB, garnish: "Lime wedge (cucumber for Hendrick’s)" },
+  { names: ["vodka cranberry", "vodka cran", "vodka and cranberry", "cape cod", "cape codder"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka"], ["4 oz", "Cranberry juice"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["screwdriver", "vodka orange juice", "vodka oj", "vodka and oj", "vodka and orange juice"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka"], ["4 oz", "Orange juice"]], steps: HB, garnish: "Orange slice" },
+  { names: ["whiskey ginger", "whiskey and ginger", "whiskey ginger ale", "jameson ginger", "jameson and ginger", "crown and ginger", "bourbon and ginger"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Whiskey (Jameson / Crown / bourbon, as asked)"], ["4 oz", "Ginger ale"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["seven and seven", "7 and 7", "7 7"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Seagram’s 7 Crown whisky"], ["4 oz", "7UP"]], steps: HB, garnish: "Lemon wedge (optional)" },
+  { names: ["vodka sprite", "vodka 7up", "vodka and sprite", "vodka lemonade", "vodka and lemonade"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka"], ["4 oz", "Sprite / 7UP / lemonade (as asked)"]], steps: HB, garnish: "Lemon wedge" },
+  { names: ["ranch water", "tequila soda", "tequila and soda"], glass: "Highball", ice: "Cubes",
+    ing: [["2 oz", "Blanco tequila"], ["½ oz", "Fresh lime juice"], ["4 oz", "Topo Chico or club soda"]], steps: HB, garnish: "Lime wedge" },
+  { names: ["malibu and pineapple", "malibu pineapple", "coconut rum and pineapple"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Malibu coconut rum"], ["4 oz", "Pineapple juice"]], steps: HB, garnish: "Pineapple wedge or cherry" },
+  { names: ["dirty shirley"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka"], ["4 oz", "Sprite / 7UP"], ["½ oz", "Grenadine"]], steps: ["Fill a highball glass with ice.", "Add vodka and Sprite.", "Drizzle in grenadine; it sinks for a sunset look."], garnish: "2 maraschino cherries" },
+  { names: ["shirley temple", "kiddie cocktail"], glass: "Highball", ice: "Cubes", method: "Build (non-alcoholic)",
+    ing: [["6 oz", "Sprite / 7UP or ginger ale"], ["½ oz", "Grenadine"]], steps: ["Fill a glass with ice.", "Add the soda, then drizzle in grenadine."], garnish: "Maraschino cherries" },
+  { names: ["arnold palmer", "half and half tea"], glass: "Highball", ice: "Cubes", method: "Build (non-alcoholic)",
+    ing: [["3 oz", "Iced tea"], ["3 oz", "Lemonade"]], steps: ["Fill a glass with ice.", "Add iced tea and lemonade; stir."], garnish: "Lemon wheel" },
+  { names: ["john daly", "spiked arnold palmer"], glass: "Highball", ice: "Cubes",
+    ing: [["1½ oz", "Vodka (or sweet tea vodka)"], ["3 oz", "Iced tea"], ["3 oz", "Lemonade"]], steps: ["Fill a glass with ice.", "Add vodka, iced tea and lemonade; stir."], garnish: "Lemon wheel" },
+  { names: ["beer", "a beer", "light beer", "bud light", "miller lite", "coors light", "michelob ultra", "busch light"], glass: "Pint glass or the can/bottle", ice: "None", method: "Pour",
+    ing: [["1", "Beer (whatever they named, or what’s cold)"]], steps: ["Tilt the glass 45°, pour down the side, straighten at the end for a 1-inch head. Or just hand over the can."], garnish: "None" },
+  { names: ["wine", "glass of wine", "red wine", "white wine", "rose", "chardonnay", "pinot grigio", "cabernet", "pinot noir", "merlot", "moscato"], glass: "Wine glass", ice: "None", method: "Pour",
+    ing: [["5 oz", "Wine (red, white or rosé, as asked)"]], steps: ["Pour 5 oz, about a third of a standard wine glass."], garnish: "None" },
+  { names: ["champagne", "prosecco", "glass of champagne", "glass of prosecco", "bubbly"], glass: "Flute", ice: "None", method: "Pour",
+    ing: [["5 oz", "Champagne / prosecco, chilled"]], steps: ["Tilt the flute and pour slowly down the side to keep the bubbles."], garnish: "None" },
+  { names: ["water", "ice water", "glass of water", "coke", "diet coke", "coke zero", "sprite", "ginger ale", "club soda", "soda water", "lemonade", "cranberry juice", "orange juice"], glass: "Highball", ice: "Cubes", method: "Pour (non-alcoholic)",
+    ing: [["8 oz", "The drink they named"]], steps: ["Fill a glass with ice and pour."], garnish: "Lime or lemon wedge if they like" },
+];
+const norm = s => String(s).toLowerCase().replace(/&/g, " and ").replace(/['’.!?]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/^(an? |one |double |please )+/, "").replace(/\s+/g, " ").trim();
+const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+function findCall(name) { const n = norm(name); return CALLS.find(c => c.names.includes(n)); }
+async function cocktailDB(name) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch("https://www.thecocktaildb.com/api/json/v1/1/search.php?s=" + encodeURIComponent(name), { signal: ctl.signal });
+    clearTimeout(t); const j = await r.json(); const list = j.drinks || [];
+    if (!list.length) return null;
+    const d = list.find(x => norm(x.strDrink) === norm(name)) || list[0];
+    const ing = [];
+    for (let i = 1; i <= 15; i++) { const g = d["strIngredient" + i]; if (g && g.trim()) ing.push([(d["strMeasure" + i] || "").trim() || "to taste", g.trim()]); }
+    return { source: `From TheCocktailDB${norm(d.strDrink) !== norm(name) ? ` (closest match: ${d.strDrink})` : ""}`,
+      method: d.strCategory || "Cocktail", glass: d.strGlass || "", ice: "", ing,
+      steps: (d.strInstructions || "").split(/(?<=[.!])\s+/).filter(Boolean), garnish: "" };
+  } catch (e) { return null; }
+}
+function formula(name) {
+  const n = norm(name); let m;
+  if ((m = n.match(/^shot of (.+)$/)) || (m = n.match(/^(.+?) shots?$/)))
+    return { source: "Standard pour", method: "Shot", glass: "Shot glass", ice: "None", ing: [["1½ oz", cap(m[1])]], steps: ["Pour into a shot glass."], garnish: "None" };
+  if ((m = n.match(/^(.+?) (neat|straight|straight up)$/)))
+    return { source: "Standard pour", method: "Neat", glass: "Rocks glass", ice: "None", ing: [["2 oz", cap(m[1])]], steps: ["Pour into a rocks glass, no ice."], garnish: "None" };
+  if ((m = n.match(/^(.+?) (on the rocks|on rocks|rocks|over ice)$/)))
+    return { source: "Standard pour", method: "On the rocks", glass: "Rocks glass", ice: "1 large cube or a few cubes", ing: [["2 oz", cap(m[1])]], steps: ["Add ice to a rocks glass and pour over."], garnish: "Orange peel (optional)" };
+  if ((m = n.match(/^(.+?) (?:and|with) (.+)$/)))
+    return { source: "Standard highball formula", method: "Build", glass: "Highball", ice: "Cubes", ing: [["1½ oz", cap(m[1])], ["4 oz", cap(m[2])]], steps: HB, garnish: "Lime or lemon wedge" };
+  return null;
+}
+async function lookupCustom(name) {
+  const c = findCall(name);
+  if (c) return { source: "Common bar recipe", method: c.method || "Build", ...c };
+  return (await cocktailDB(name)) || formula(name);
+}
+function recipeBody(r) {
+  return `<div class="facts">${[r.method, r.glass, r.ice ? "Ice: " + r.ice : ""].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("")}</div>
     <h3>Ingredients</h3><ul class="ing">${r.ing.map(([a, n]) => `<li><b>${esc(a)}</b><span>${esc(n)}</span></li>`).join("")}</ul>
     ${r.rim ? `<h3>Rim</h3><p style="margin:0;font-size:18px">${esc(r.rim)}</p>` : ""}${r.smoke ? `<h3>Smoke</h3><p style="margin:0;font-size:18px">${esc(r.smoke)}</p>` : ""}
     <h3>Directions</h3><ol class="how">${r.steps.map(x => `<li>${esc(x).replace(/^([^:]{1,24}):/, "<b>$1:</b>")}</li>`).join("")}</ol>
-    <h3>Garnish</h3><p style="margin:0;font-size:18px">${esc(r.garnish)}</p>
-    ${r.prep ? `<h3>Prep note</h3><div class="prep">${esc(r.prep)}</div>` : ""}` : `<p>No recipe saved for this drink yet.</p>`}
-    ${item ? `<button class="btn ${item.done ? "ghost" : "green"}" id="markBtn" style="width:100%;margin-top:24px;min-height:56px">${item.done ? "Mark as not done" : "✓ Mark this drink done"}</button>` : ""}`;
+    ${r.garnish ? `<h3>Garnish</h3><p style="margin:0;font-size:18px">${esc(r.garnish)}</p>` : ""}
+    ${r.prep ? `<h3>Prep note</h3><div class="prep">${esc(r.prep)}</div>` : ""}`;
+}
+const webLink = name => `<a class="btn ghost" style="width:100%;margin-top:18px;text-decoration:none" href="https://www.google.com/search?q=${encodeURIComponent(name + " drink recipe")}" target="_blank" rel="noopener">Search the web for “${esc(name)}”</a>`;
+
+/* ===== recipe sheet ===== */
+function openRecipe(drinkId, orderId, itemKey) {
+  const o = orderId && find(orderId), item = o && o.items.find(i => i.key === itemKey);
+  const custom = drinkId === "custom";
+  const d = custom ? { name: item ? item.name : "Custom drink", glass: "highball", color: "#a0522d", ice: "cubes", bubbles: true, garnish: ["lime"] }
+    : byId[drinkId] || { name: drinkId, glass: "rocks", color: "#888888", tagline: "" };
+  const r = custom ? null : RECIPES[drinkId], s = summary[drinkId];
+  $("#side").innerHTML = `<button class="x" aria-label="Close">×</button>
+    <div class="r-head">${drinkSVG(d)}<div><h2>${esc(d.name)}</h2><p>${o ? "For " + esc(o.guest) : esc(d.tagline || "")}</p>${custom ? `<p class="src">Custom order</p>` : starsHTML(s?.avg, s?.n)}</div></div>
+    <div id="rbody">${custom ? `<p class="src">Looking up a recipe…</p>` : r ? recipeBody(r) : `<p>No recipe saved for this drink yet.</p>`}</div>
+    ${custom ? webLink(d.name) : ""}
+    ${item ? `<button class="btn ${item.done ? "ghost" : "green"}" id="markBtn" style="width:100%;margin-top:14px;min-height:56px">${item.done ? "Mark as not done" : "✓ Mark this drink done"}</button>` : ""}`;
   const mb = $("#markBtn");
   if (mb) mb.onclick = async () => { await toggleItem(find(orderId), itemKey, !item.done); closeRecipe(); };
   $("#recipe").classList.add("on");
+  if (custom) lookupCustom(d.name).then(cr => {
+    const box = $("#rbody"); if (!box) return;
+    box.innerHTML = cr ? `<p class="src">${esc(cr.source)}</p>` + recipeBody(cr)
+      : `<p class="src">No recipe found automatically. Tap “Search the web” below, or ask the guest how they like it.</p>`;
+  });
 }
 function openBook() {
   $("#side").innerHTML = `<button class="x" aria-label="Close">×</button><h2 style="font-size:32px;margin-top:8px">Recipe book</h2>

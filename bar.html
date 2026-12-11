@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.6";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.7";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -159,7 +159,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 
 <script src="common.js?v=9"></script>
 <script>
-{
+(function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
 const $ = s => document.querySelector(s);
 const byId = Object.fromEntries(MENU.map(d => [d.id, d]));
@@ -613,7 +613,7 @@ $("#recipe").addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeRecipe(); });
 
 openBar();   // no PIN: the board opens straight away
-}
+})();
 </script>
 </body>
 </html>

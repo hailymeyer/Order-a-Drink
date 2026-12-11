@@ -32,7 +32,7 @@ small{color:#6b5a47;font-size:14px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="common.js?v=9"></script>
 <script>
-{
+(function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const guestUrl = new URL("index.html", location.href).href;
 const input = document.getElementById("url"); input.value = guestUrl;
 function draw() {
@@ -68,7 +68,7 @@ function draw() {
 }
 input.addEventListener("change", draw);
 draw();
-}
+})();
 </script>
 </body>
 </html>

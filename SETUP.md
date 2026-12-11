@@ -112,7 +112,7 @@ When an order arrives, the iPad plays **Jingle Bells** (with sleigh bells) and s
 
 ## Walk-up orders (at the bar)
 
-For guests who order in person, tap **+ Walk-up order** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to the queue**. The order joins the end of **Incoming**, behind any orders already waiting, with an "At the bar" tag. It doesn't ring the new-order bell, and works like any other ticket: Start, check off drinks, then **Picked up**.
+For guests who order in person, tap **+ Walk-up** in the iPad header. Type their name, tap each drink they want (tap again for another of the same), or type anything else under **Something else**, then tap **Add to the queue**. The order joins the end of **Incoming**, behind any orders already waiting, with an "At the bar" tag. It doesn't ring the new-order bell, and works like any other ticket: Start, check off drinks, then **Picked up**.
 
 ### Sounds
 
@@ -125,3 +125,15 @@ For guests who order in person, tap **+ Walk-up order** in the iPad header. Type
 | Drinks ready for pickup | Guest phone | We Wish You a Merry Christmas |
 
 The melodies are in `TUNES` in `common.js` if you want to change them.
+
+## History
+
+Tap **History** on the iPad to see every order tonight, updating live:
+
+- **By order:** newest first, with the time, guest, drinks, status and any note. Walk-ups are tagged "At the bar".
+- **By drink:** how many of each drink, and who ordered them.
+- **By guest:** each guest's orders and drinks.
+
+Search by guest or drink name. **Copy as spreadsheet** copies everything, one row per drink, to paste into Excel or Google Sheets. **Download CSV** saves the same as a file.
+
+Test orders show up here too. Delete the `orders` collection in Firebase before the party to start fresh.

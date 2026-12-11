@@ -54,6 +54,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .top{position:sticky;top:0;z-index:5;background-color:var(--red);background-image:radial-gradient(rgba(255,255,255,.45) 1.3px,transparent 1.8px);background-size:30px 30px;color:#fff8ec;box-shadow:0 6px 0 var(--green);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 12px;}
 .top h1{font-size:24px;color:var(--harvest);margin-right:auto}
 .top .btn.ghost{border-color:#fff8ec;color:#fff8ec}
+.top .btn{min-height:46px;padding:0 14px;font-size:16px}.top{gap:10px}
+@media(max-width:1100px){.tally{display:none}}
 .tally{display:flex;gap:8px;flex-wrap:wrap}
 .tally span{font-size:14px;font-weight:700;border-radius:6px;padding:5px 12px;background:#fff8ec;color:var(--ink);border:1.5px solid var(--line);white-space:nowrap}
 .tally .n{border-color:var(--harvest)}.tally .r{border-color:var(--green)}
@@ -93,8 +95,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
   <header class="top">
     <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 4 L28 20 L23 20 L31 32 L3 32 L11 20 L6 20 Z" fill="#2f5d3a" stroke="#fff8ec" stroke-width="1.5"/><rect x="14" y="32" width="6" height="6" fill="#6b4a2f"/><circle cx="17" cy="4" r="3" fill="#f2c14e"/></svg><h1 id="title">Bar orders</h1>
     <div class="tally" id="tally"></div>
-    <button class="btn gold" id="walkBtn">+ Walk-up order</button>
-    <button class="btn ghost" id="bookBtn">Recipe book</button>
+    <button class="btn gold" id="walkBtn">+ Walk-up</button>
+    <button class="btn ghost" id="histBtn">History</button>
+    <button class="btn ghost" id="bookBtn">Recipes</button>
     <button class="btn ghost" id="testBtn">Test sound</button>
     <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
   </header>
@@ -141,6 +144,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .wu-row{display:flex;gap:8px}.wu-row .wu-in{flex:1}
 .wu-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600}
 .step{display:flex;align-items:center;border:2px solid var(--ink);border-radius:8px;flex:none}.step button{width:44px;height:44px;font-size:22px}.step b{min-width:26px;text-align:center}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.hstats div{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:8px 10px;display:grid}
+.hstats b{font-family:Arvo,serif;font-size:28px;color:var(--red);line-height:1.1}.hstats span{font-size:14px;color:var(--mute)}
+.htabs{display:flex;gap:6px;margin-bottom:10px}
+.htabs button{flex:1;min-height:44px;border-radius:8px;border:2px solid var(--ink);font-weight:700;font-size:15px}
+.htabs button[aria-selected=true]{background:var(--ink);color:#fff8ec}
+.hrow{padding:10px 0;border-bottom:1px solid var(--line);display:grid;gap:3px}
+.hrow-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.hrow-h small{color:var(--mute);white-space:nowrap}
+.hrow-d{font-size:16px}.hrow-s small{color:var(--mute)}
+.count{background:var(--red);color:#fff8ec;border-radius:999px;min-width:30px;height:30px;display:inline-grid;place-items:center;font-weight:800;font-size:15px;padding:0 8px}
+.pill{font-size:12px;font-weight:800;border-radius:4px;padding:2px 8px;background:var(--col)}
+.pill.s-new{background:#f8dcd9;color:var(--red)}.pill.s-making{background:#fff3cf;color:#7a4f0e}.pill.s-ready{background:#dcebd9;color:var(--green)}.pill.s-picked{background:var(--col);color:var(--mute)}
+.hacts{display:flex;gap:8px;margin-top:16px}.hacts .btn{flex:1}
 .walk{font-family:"Source Sans 3",sans-serif;font-size:12px;font-weight:800;background:var(--harvest);color:var(--ink);border-radius:4px;padding:2px 7px;vertical-align:middle;margin-left:4px;white-space:nowrap}
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
@@ -322,6 +338,7 @@ function ticket(o) {
   </article>`;
 }
 function render() {
+  if (typeof renderHistory === "function") renderHistory();
   const g = s => orders.filter(o => o.status === s);
   const N = g("new"), M = g("making"), R = g("ready"), P = g("picked");
   $("#colNew").innerHTML = N.map(ticket).join("") || `<div class="empty">No new orders. Enjoy the party.</div>`;
@@ -476,7 +493,7 @@ function openBook() {
     <div class="book">${MENU.map(d => { const s = summary[d.id]; return `<button data-book="${d.id}">${drinkSVG(d)}<b>${esc(d.name)}</b>${starsHTML(s?.avg, s?.n)}</button>`; }).join("")}</div>`;
   $("#recipe").classList.add("on");
 }
-function closeRecipe() { $("#recipe").classList.remove("on"); }
+function closeRecipe() { histOpen = false; $("#recipe").classList.remove("on"); }
 $("#bookBtn").onclick = openBook;
 /* ===== walk-up orders: guests who order in person at the bar =====
    Saved like a phone order (status "new"), so it joins the end of the
@@ -540,6 +557,65 @@ async function wuSubmit() {
   } catch (e) { btn.disabled = false; btn.textContent = "Try again"; banner("Couldn't save the order. Check Wi-Fi."); }
 }
 $("#walkBtn").onclick = openWalkup;
+/* ===== history: every order tonight, by order / drink / guest ===== */
+let histOpen = false, histView = "orders";
+const STATUS = { new: "Waiting", making: "Making", ready: "Ready", picked: "Picked up" };
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const tally = names => { const c = {}; names.forEach(n => c[n] = (c[n] || 0) + 1); return Object.entries(c).map(([n, k]) => (k > 1 ? k + " × " : "") + n); };
+function openHistory() {
+  histOpen = true;
+  $("#side").innerHTML = `<button class="x" aria-label="Close">×</button>
+    <h2 style="font-size:30px;margin-top:8px">History</h2>
+    <div class="hstats" id="hstats"></div>
+    <div class="htabs" role="tablist">${[["orders", "By order"], ["drinks", "By drink"], ["guests", "By guest"]].map(([v, l]) =>
+      `<button role="tab" data-hv="${v}" aria-selected="${v === histView}">${l}</button>`).join("")}</div>
+    <input class="wu-in" id="hq" type="search" autocomplete="off" placeholder="Search a guest or drink">
+    <div id="hlist"></div>
+    <div class="hacts"><button class="btn ghost" id="hcopy">Copy as spreadsheet</button><a class="btn ghost" id="hdl" download="bar-orders.csv" style="text-decoration:none">Download CSV</a></div>`;
+  $("#side").querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { histView = b.dataset.hv; $("#side").querySelectorAll("[data-hv]").forEach(x => x.setAttribute("aria-selected", x === b)); renderHistory(); });
+  $("#hq").oninput = renderHistory;
+  $("#hcopy").onclick = async () => { try { await navigator.clipboard.writeText(historyCSV()); banner("Copied. Paste into Excel or Google Sheets."); } catch (e) { banner("Couldn't copy. Use Download CSV instead."); } };
+  renderHistory();
+  $("#recipe").classList.add("on");
+}
+function renderHistory() {
+  if (!histOpen || !$("#hlist")) return;
+  const q = ($("#hq").value || "").trim().toLowerCase();
+  const match = (o, name) => !q || o.guest.toLowerCase().includes(q) || (name ?? o.items.map(i => i.name).join(" ")).toLowerCase().includes(q);
+  const all = orders.slice().sort((a, b) => b.createdAt - a.createdAt);
+  const drinks = all.reduce((a, o) => a + o.items.length, 0), guests = new Set(all.map(o => o.guest.trim().toLowerCase())).size;
+  $("#hstats").innerHTML = [[all.length, "orders"], [drinks, "drinks"], [guests, "guests"]].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("");
+  let html = "";
+  if (histView === "orders") {
+    html = all.filter(o => match(o)).map(o => `<div class="hrow">
+      <div class="hrow-h"><span><b>${esc(o.guest)}</b>${o.walkup ? ` <small class="walk">At the bar</small>` : ""}</span><small>${clock(o.createdAt)}</small></div>
+      <div class="hrow-d">${tally(o.items.map(i => i.name)).map(esc).join(" · ")}</div>
+      <div class="hrow-s"><span class="pill s-${esc(o.status)}">${STATUS[o.status] || esc(o.status)}</span>${o.note ? ` <small>“${esc(o.note)}”</small>` : ""}</div></div>`).join("");
+  } else if (histView === "drinks") {
+    const by = {};
+    all.forEach(o => o.items.forEach(i => { if (match(o, i.name)) (by[i.name] = by[i.name] || []).push(o.guest); }));
+    html = Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([n, gs]) => `<div class="hrow">
+      <div class="hrow-h"><b>${esc(n)}</b><span class="count">${gs.length}</span></div>
+      <div class="hrow-d">${tally(gs).map(esc).join(", ")}</div></div>`).join("");
+  } else {
+    const by = {};
+    all.forEach(o => { if (!match(o)) return; const k = o.guest.trim(); const g = by[k.toLowerCase()] = by[k.toLowerCase()] || { name: k, orders: 0, drinks: [] }; g.orders++; o.items.forEach(i => g.drinks.push(i.name)); });
+    html = Object.values(by).sort((a, b) => b.drinks.length - a.drinks.length).map(g => `<div class="hrow">
+      <div class="hrow-h"><b>${esc(g.name)}</b><small>${g.orders} order${g.orders > 1 ? "s" : ""} · ${g.drinks.length} drink${g.drinks.length > 1 ? "s" : ""}</small></div>
+      <div class="hrow-d">${tally(g.drinks).map(esc).join(" · ")}</div></div>`).join("");
+  }
+  $("#hlist").innerHTML = html || `<p class="empty" style="margin-top:12px">${q ? "Nothing matches that search." : "No orders yet tonight."}</p>`;
+  const a = $("#hdl"); if (a) { if (a.dataset.url) URL.revokeObjectURL(a.dataset.url); a.dataset.url = URL.createObjectURL(new Blob([historyCSV()], { type: "text/csv" })); a.href = a.dataset.url; }
+}
+function historyCSV() {
+  const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const rows = [["Time", "Guest", "Drink", "Custom", "Ordered from", "Status", "Note"]];
+  orders.slice().sort((a, b) => a.createdAt - b.createdAt).forEach(o => o.items.forEach(i =>
+    rows.push([clock(o.createdAt), o.guest, i.name, i.custom ? "yes" : "", o.walkup ? "At the bar" : "Phone", STATUS[o.status] || o.status, o.note || ""])));
+  return rows.map(r => r.map(cell).join(",")).join("\n");
+}
+$("#histBtn").onclick = openHistory;
+
 
 $("#recipe").addEventListener("click", e => {
   const b = e.target.closest("[data-book]");

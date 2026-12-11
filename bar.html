@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.8";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-11.9";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -169,7 +169,8 @@ const byId = Object.fromEntries(MENU.map(d => [d.id, d]));
 /* ===== RECIPES — bartender only (guests never load this page) ===== */
 const RECIPES = {
   "fiduciary-flurry": { method: "Shake", glass: "Martini (chilled)", ice: "None — served up",
-    ing: [["2 oz", "Smirnoff Vanilla Vodka"], ["1 oz", "White Crème de Cacao"], ["½ oz", "Half-and-Half"], ["¼ oz", "Simple Syrup"], ["5 drops", "Peppermint Extract"]],
+    ing: [["2½ oz", "Smirnoff Vanilla Vodka"], ["1¼ oz", "White Crème de Cacao"], ["¾ oz", "Half-and-Half"], ["¼ oz", "Simple Syrup"], ["6 drops", "Peppermint Extract"]],
+    prep: "Yields about 6 oz after shaking (4¾ oz of ingredients plus ice melt). Use a martini glass that holds at least 7 oz.",
     rim: "2 parts crushed candy canes, 1 part granulated sugar (half rim)",
     steps: ["Chill & Rim: Chill a martini glass in the freezer. Lightly moisten half the rim with water or simple syrup, then dip it into the crushed candy cane and sugar mixture.",
       "Combine: Add the vanilla vodka, white crème de cacao, half-and-half, simple syrup, and peppermint extract to a cocktail shaker.",
@@ -187,7 +188,8 @@ const RECIPES = {
       "Smoke: Torch applewood or maple wood chips using a cocktail smoker directly over the glass (or under a smoking cloche) for 10–15 seconds, letting the smoke settle into the finished cocktail right before serving."],
     garnish: "1 dehydrated orange wheel, 1 Luxardo cherry on a cocktail pick" },
   "deal-closers-campfire": { method: "Shake", glass: "Coupe (chilled)", ice: "None — served up",
-    ing: [["1½ oz", "Tito’s Handmade Vodka"], ["½ oz", "Myers’s Dark Rum"], ["½ oz", "Kahlúa"], ["½ oz", "Marshmallow Syrup"], ["3 drops", "Vanilla Extract"], ["3 dashes", "Chocolate Bitters"]],
+    ing: [["2½ oz", "Tito’s Handmade Vodka"], ["¾ oz", "Myers’s Dark Rum"], ["¾ oz", "Kahlúa"], ["¾ oz", "Marshmallow Syrup"], ["4 drops", "Vanilla Extract"], ["4 dashes", "Chocolate Bitters"]],
+    prep: "Yields about 6 oz after shaking (4¾ oz of ingredients plus ice melt). Use a coupe that holds at least 7 oz.",
     rim: "2 parts finely crushed graham crackers, 1 part cocoa powder, pinch of sea salt (half rim)",
     steps: ["Chill & Rim: Chill a coupe glass in the freezer. Lightly moisten half the rim with water or marshmallow syrup, then dip it into the salted graham cracker and cocoa mixture.",
       "Combine: Add the vodka, dark rum, Kahlúa, marshmallow syrup, vanilla extract, and chocolate bitters to a cocktail shaker. (Keep the cocoa powder strictly for the rim and top dusting so it doesn't clump in the ice.)",

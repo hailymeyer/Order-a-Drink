@@ -83,8 +83,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .picked{padding:0 max(18px,env(safe-area-inset-left)) 40px;color:var(--mute)}
 .picked summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .picked li{padding:4px 0}
-.banner{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,-200%);z-index:20;background:var(--red);color:#fff;border-radius:18px;padding:16px 26px;font-size:20px;font-weight:800;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s;max-width:92vw;text-align:center}
-.banner.on{transform:translate(-50%,0)}
+.banner{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,-200%);z-index:20;background:var(--red);color:#fff;border-radius:18px;padding:16px 26px;font-size:20px;font-weight:800;box-shadow:0 18px 40px rgba(46,34,24,.4);transition:transform .3s,visibility .3s;max-width:92vw;text-align:center;visibility:hidden}
+.banner.on{transform:translate(-50%,0);visibility:visible}
+.gate{display:block;width:100%;min-height:60px;background:var(--harvest);color:var(--ink);font-weight:800;font-size:19px;animation:gatepulse 1.4s ease-in-out infinite alternate}
+@keyframes gatepulse{to{background:#ffd978}}
 </style>
 <div id="app" class="hidden">
   <div id="demoBar" class="demo hidden">Demo mode: open the guest page in another tab on this device to test. Add Firebase settings in common.js to go live.</div>
@@ -92,8 +94,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 4 L28 20 L23 20 L31 32 L3 32 L11 20 L6 20 Z" fill="#2f5d3a" stroke="#fff8ec" stroke-width="1.5"/><rect x="14" y="32" width="6" height="6" fill="#6b4a2f"/><circle cx="17" cy="4" r="3" fill="#f2c14e"/></svg><h1 id="title">Bar orders</h1>
     <div class="tally" id="tally"></div>
     <button class="btn ghost" id="bookBtn">Recipe book</button>
+    <button class="btn ghost" id="testBtn">Test sound</button>
     <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
   </header>
+  <button class="gate hidden" id="soundGate">Tap here to turn on the new-order bell</button>
   <section class="board">
     <div class="col c-new"><h2>Incoming <small id="nNew"></small></h2><div id="colNew"></div></div>
     <div class="col c-make"><h2>Making <small id="nMake"></small></h2><div id="colMake"></div></div>
@@ -230,7 +234,7 @@ $("#pinForm").addEventListener("submit", e => {
 /* ===== board ===== */
 let store, orders = [], known = null, summary = {}, sound = true, wake = null;
 function openBar() {
-  unlockAudio(); $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+  audioOn(); $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
   $("#title").textContent = CONFIG.barName;
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   keepAwake();
@@ -240,10 +244,52 @@ function openBar() {
     s.onRatings(r => { summary = ratingSummary(r); });
   }).catch(() => banner("Can't connect to the order database"));
 }
-document.addEventListener("click", unlockAudio, { once: true });
+document.addEventListener("click", () => { if (!audioReady()) audioOn(); });
+
+/* ===== new-order bell =====
+   A loud two-tone "ding-dong" bell when an order arrives, repeated every 20 s
+   while any order is still waiting in Incoming. iPads only allow sound after a
+   tap on the page, so a yellow bar asks for one tap when sound is still blocked. */
+let actxB = null, outB = null;
+function audioOn() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPadOS 17+: ring even with Silent mode on
+    actxB = actxB || new (window.AudioContext || window.webkitAudioContext)();
+    if (actxB.state === "suspended") actxB.resume();
+    const b = actxB.createBuffer(1, 1, 22050), src = actxB.createBufferSource(); // a silent blip inside the tap unlocks iOS audio
+    src.buffer = b; src.connect(actxB.destination); src.start(0);
+  } catch (e) {}
+  setTimeout(updateGate, 300);
+}
+const audioReady = () => !!actxB && actxB.state === "running";
+function updateGate() { $("#soundGate").classList.toggle("hidden", !sound || audioReady() || $("#app").classList.contains("hidden")); }
+function out() {
+  if (!outB) { outB = actxB.createDynamicsCompressor(); const g = actxB.createGain(); g.gain.value = 1; outB.connect(g).connect(actxB.destination); }
+  return outB;
+}
+function bell(t, f, dur, vol) {
+  [[1, 1], [2.01, .45], [3.02, .25], [4.2, .12]].forEach(([m, a]) => {
+    const o = actxB.createOscillator(), g = actxB.createGain();
+    o.type = "sine"; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(out()); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+function play(kind) {
+  if (!sound || !audioReady()) { updateGate(); return; }
+  const t = actxB.currentTime + 0.02;
+  if (kind === "new") [[0, 1319], [0.32, 988], [0.8, 1319], [1.12, 988]].forEach(([d, f]) => bell(t + d, f, 1.5, 0.55));
+  else [[0, 1047], [0.14, 1319], [0.28, 1568], [0.42, 2093]].forEach(([d, f]) => bell(t + d, f, 0.9, 0.3));
+}
+setInterval(() => { if (orders.some(o => o.status === "new")) play("new"); }, 20000);
+$("#soundGate").onclick = () => { audioOn(); setTimeout(() => play("new"), 200); };
+$("#testBtn").onclick = () => {
+  audioOn();
+  setTimeout(() => { if (audioReady()) play("new"); else banner("Sound is blocked. Tap the yellow bar, and check the iPad volume."); }, 250);
+};
 async function keepAwake() { try { wake = await navigator.wakeLock?.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").classList.contains("hidden")) keepAwake(); });
-$("#soundBtn").onclick = () => { sound = !sound; unlockAudio(); $("#soundBtn").textContent = sound ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", sound); };
+$("#soundBtn").onclick = () => { sound = !sound; audioOn(); $("#soundBtn").textContent = sound ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", sound); updateGate(); };
 
 function detectNew() {
   const ids = new Set(orders.map(o => o.id));
@@ -253,7 +299,7 @@ function detectNew() {
   if (!fresh.length) return;
   const o = fresh[fresh.length - 1], n = o.items.length;
   banner(`New order: ${o.guest} — ${n} drink${n > 1 ? "s" : ""}`);
-  if (sound) chime("new");
+  play("new");
   sysNotify("New bar order", `${o.guest}: ${n} drink${n > 1 ? "s" : ""}`);
 }
 let bT;
@@ -279,6 +325,7 @@ function render() {
   $("#colMake").innerHTML = M.map(ticket).join("") || `<div class="empty">Nothing in progress.</div>`;
   $("#colReady").innerHTML = R.map(ticket).join("") || `<div class="empty">Finished orders wait here until the guest picks them up.</div>`;
   $("#nNew").textContent = N.length || ""; $("#nMake").textContent = M.length || ""; $("#nReady").textContent = R.length || "";
+  document.title = N.length ? `(${N.length}) New order${N.length > 1 ? "s" : ""}! — Bar` : "Bar orders — bartender";
   $("#tally").innerHTML = `<span class="n">${N.length} new</span><span>${M.length} making</span><span class="r">${R.length} ready</span>`;
   const drinks = P.reduce((a, o) => a + o.items.length, 0);
   $("#pickedSum").textContent = `Picked up tonight: ${P.length} orders · ${drinks} drinks`;
@@ -296,7 +343,7 @@ async function toggleItem(o, key, force) {
   if (all) patch.readyAt = Date.now();
   if (o.status === "new") patch.startedAt = Date.now();
   await store.updateOrder(o.id, patch);
-  if (all && sound) chime("ready");
+  if (all) play("ready");
 }
 document.addEventListener("click", e => {
   const t = e.target.closest(".tkt"); if (!t) return;

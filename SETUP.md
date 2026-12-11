@@ -100,3 +100,12 @@ Guests can type any drink under **Something else?** at the bottom of the menu (f
 3. A **standard formula** for "X and Y" (1½ oz + 4 oz mixer), "X on the rocks", "X neat" or "shot of X".
 
 A **Search the web** button is always there for anything else. Custom drinks aren't included in the star ratings.
+
+## New-order bell
+
+When an order arrives, the iPad plays a loud two-tone "ding-dong" bell and shows a red banner. The bell **repeats every 20 seconds** while any order is still sitting in **Incoming**. Tap **Start this order**, or tap one of its drinks, to stop it. The browser tab title also shows the count, e.g. "(2) New orders!".
+
+- iPads only allow sound after you tap the page. If a **yellow bar** says "Tap here to turn on the new-order bell", tap it once.
+- Use **Test sound** in the header to check the volume before guests arrive. Turn the iPad volume up.
+- On iPadOS 17 or newer, the bell plays even with Silent mode on. On older versions, turn Silent mode off.
+- **Sound on / off** in the header mutes it.

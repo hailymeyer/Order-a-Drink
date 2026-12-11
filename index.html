@@ -112,6 +112,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .ord-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .ord-h h3{font-size:20px}.ord.ready h3{color:var(--red)}.ord-h small{color:var(--mute);white-space:nowrap}
 .ord-items{color:var(--mute);font-size:15px}
+.keepopen{display:flex;gap:10px;align-items:flex-start;background:#fff3cf;border:1.5px solid var(--star);color:#5a3b08;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.35}
+.keepopen svg{flex:none;margin-top:1px}.keepopen.sm{font-size:14px;padding:8px 10px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .steps div{height:7px;border-radius:2px;background:#e6ddcf}.steps div.on{background:var(--green)}
 .steplbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)}
@@ -317,7 +319,8 @@ function renderCart() {
   $("#cartSheet").innerHTML = `<div class="grab"></div><button class="x" aria-label="Close">×</button><h2>Your order</h2>
     ${ids.length ? ids.map(id => `<div class="c-row">${drinkSVG(info(id))}<b>${esc(info(id).name)}</b>
       <div class="stepper"><button data-c="${id}" data-q="-1" aria-label="One fewer">−</button><output>${cart[id]}</output><button data-c="${id}" data-q="1" aria-label="One more">+</button></div></div>`).join("")
-      + `<textarea class="note" id="note" maxlength="140" placeholder="Anything the bartender should know? (optional — e.g. light ice)"></textarea>
+      + `<div class="keepopen" style="margin-top:16px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>Keep this page open after you order.</b> Your drink status updates live right here. We'll let you know when it's being made and when it's ready to pick up.</span></div>
+      <textarea class="note" id="note" maxlength="140" placeholder="Anything the bartender should know? (optional — e.g. light ice)"></textarea>
       <button class="btn red" id="submitBtn" style="width:100%">Send ${cartCount()} drink${cartCount() > 1 ? "s" : ""} to the bar</button>
       <button class="btn ghost" id="moreBtn" style="width:100%;margin-top:10px">Add more drinks</button>`
       : `<p class="empty">Your order is empty.</p>`}`;
@@ -335,7 +338,7 @@ async function submitOrder() {
   try {
     const s = await getStore(); const oid = await s.createOrder(order);
     me.orders.push(oid); me.seen[oid] = "new"; save(); cart = {}; renderCartBar(); closeSheet("cart"); watchOrder(oid);
-    toast("Order sent!", "The bartender has it. We'll update you right here.", "gold"); chime("ok");
+    toast("Order sent! Keep this page open", "We'll update your drink status right here.", "gold", 7000); chime("ok");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) { btn.disabled = false; btn.textContent = "Try again"; toast("Couldn't send your order", "Check your Wi-Fi and try again."); }
 }
@@ -374,7 +377,8 @@ function renderOrders() {
       <div class="ord-items">${Object.entries(counts).map(([n, c]) => (c > 1 ? c + " × " : "") + esc(n)).join(" · ")}</div>
       <div class="steps">${STEPS.map((_, k) => `<div class="${k <= i ? "on" : ""}"></div>`).join("")}</div>
       <div class="steplbl">${STEP_LBL.map((l, k) => `<span class="${k === i ? "on" : ""}">${l}</span>`).join("")}</div>
-      <div class="ord-items">${esc(b)}${o.status === "making" && o.items.length > 1 ? ` (${done} of ${o.items.length} done)` : ""}</div></article>`;
+      <div class="ord-items">${esc(b)}${o.status === "making" && o.items.length > 1 ? ` (${done} of ${o.items.length} done)` : ""}</div>
+      ${o.status !== "picked" ? `<div class="keepopen sm"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>Keep this page open</b> for live updates. If your phone locks, just reopen this page.</span></div>` : ""}</article>`;
   }).join("");
 }
 

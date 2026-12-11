@@ -10,11 +10,12 @@
 *{box-sizing:border-box}
 body{margin:0;background:#ddd;font-family:"Source Sans 3",sans-serif}
 .page{display:grid;gap:0;justify-items:center;padding:20px}
-.sign{width:7.5in;height:5in;background:#f3e7cc;color:#2e2218;border-radius:10px;border-top:.35in solid #9e2b25;display:grid;grid-template-columns:1fr 2.6in;align-items:center;gap:.35in;padding:.45in .5in;margin-bottom:.25in;border-left:3px solid #2e2218;border-right:3px solid #2e2218;border-bottom:3px solid #2e2218}
+.sign{width:7.5in;height:5in;background:#fcfaf5;color:#2e2218;border-radius:10px;border-top:.35in solid #9e2b25;display:grid;grid-template-columns:1fr 2.6in;align-items:center;gap:.35in;padding:.45in .5in;margin-bottom:.25in;border-left:3px solid #2e2218;border-right:3px solid #2e2218;border-bottom:3px solid #2e2218}
 h1{font-family:Arvo,serif;font-weight:700;font-size:42px;line-height:1.05;margin:0 0 10px;color:#9e2b25}
 .est{font-family:Arvo,serif;font-weight:700;color:#2f5d3a;font-size:16px;margin:0 0 6px}
 p{font-size:19px;margin:0 0 10px;line-height:1.35}
 small{color:#6b5a47;font-size:14px}
+.scene svg{width:1.5in;height:1.1in;display:block;margin-top:10px}
 .qr{background:#fff;padding:14px;border-radius:6px;border:3px solid #2e2218;width:2.6in;height:2.6in;display:grid;place-items:center}
 .qr img,.qr canvas{width:100%!important;height:auto!important}
 .tools{text-align:center;padding:16px;font-size:15px}
@@ -29,7 +30,7 @@ small{color:#6b5a47;font-size:14px}
 </div>
 <div class="page" id="page"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 {
 const guestUrl = new URL("index.html", location.href).href;
@@ -38,7 +39,28 @@ function draw() {
   const page = document.getElementById("page"); page.innerHTML = "";
   for (let i = 0; i < 2; i++) {
     const s = document.createElement("div"); s.className = "sign";
-    s.innerHTML = `<div><p class="est">TI-TRUST · Company Christmas Party</p><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Christmas features + craft cocktails</small></div><div class="qr"></div>`;
+    s.innerHTML = `<div><p class="est">TI-TRUST · Merry Christmas!</p><h1>Thirsty?</h1><p>Scan to order a cocktail from <b></b> downstairs.</p><p>We'll ping your phone when it's ready to pick up.</p><small>Christmas features + craft cocktails</small><div class="scene"><svg viewBox="0 0 128 96" aria-hidden="true">
+      <ellipse cx="64" cy="92" rx="64" ry="10" fill="#ffffff"/>
+      <path d="M22 18 L38 46 L30 46 L42 66 L32 66 L46 86 L-2 86 L12 66 L2 66 L14 46 L6 46 Z" fill="#2f5d3a"/>
+      <path d="M8 46 L14 46 L10 50 Z M2 66 L12 66 L6 70 Z M30 46 L38 46 L34 50 Z M32 66 L42 66 L38 70 Z" fill="#ffffff"/>
+      <rect x="19" y="86" width="6" height="6" fill="#6b4a2f"/>
+      <path d="M22 8 L24.4 13 L30 13.6 L25.8 17.2 L27 22.6 L22 19.8 L17 22.6 L18.2 17.2 L14 13.6 L19.6 13 Z" fill="#f2c14e"/>
+      <circle cx="16" cy="56" r="2.6" fill="#d9323a"/><circle cx="29" cy="62" r="2.6" fill="#f2c14e"/><circle cx="20" cy="76" r="2.6" fill="#f2c14e"/><circle cx="34" cy="80" r="2.6" fill="#d9323a"/>
+      <path d="M110 40 L122 62 L116 62 L126 80 L94 80 L104 62 L98 62 Z" fill="#3e7a4c"/>
+      <path d="M98 62 L104 62 L101 65 Z M116 62 L122 62 L119 65 Z" fill="#ffffff"/>
+      <rect x="107" y="80" width="6" height="8" fill="#6b4a2f"/>
+      <circle cx="68" cy="74" r="17" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <circle cx="68" cy="47" r="12" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <rect x="57" y="32" width="22" height="4" rx="1" fill="#2e2218"/>
+      <rect x="61" y="18" width="14" height="15" rx="1" fill="#2e2218"/>
+      <rect x="61" y="28" width="14" height="4" fill="#d9323a"/>
+      <circle cx="64" cy="45" r="1.6" fill="#2e2218"/><circle cx="72" cy="45" r="1.6" fill="#2e2218"/>
+      <path d="M68 48 L77 50 L68 51 Z" fill="#f08a24"/>
+      <path d="M57 57 Q68 63 79 57 L79 61 Q68 67 57 61 Z" fill="#d9323a"/>
+      <path d="M73 60 L76 72 L71 72 Z" fill="#2f5d3a"/>
+      <circle cx="68" cy="70" r="1.8" fill="#2e2218"/><circle cx="68" cy="77" r="1.8" fill="#2e2218"/><circle cx="68" cy="84" r="1.8" fill="#2e2218"/>
+      <path d="M52 70 L40 60 M84 70 L95 58" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
+    </svg></div></div><div class="qr"></div>`;
     s.querySelector("b").textContent = BB.CONFIG.barName;
     page.appendChild(s);
     new QRCode(s.querySelector(".qr"), { text: input.value, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });

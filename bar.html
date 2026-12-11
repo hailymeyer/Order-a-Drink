@@ -13,9 +13,9 @@
 /* VOICE: a working bar ticket rail — fast, legible from arm's length, calm under pressure
    IDEA: the printed ticket rail above a bar, tickets slide from Incoming to Making to Ready
    PICTURE: the live board itself, with each drink's glass illustrated on its recipe card
-   COLOUR/TYPE: TI-TRUST party: deep red, pine green, gold on warm wheat; Arvo + Source Sans 3
+   COLOUR/TYPE: TI-TRUST Christmas: red, pine green, star gold on snowy white; Arvo + Source Sans 3
    LAYOUT: three columns on iPad landscape, stacked on narrow screens; recipe opens as a side sheet */
-:root{--bg:#f3e7cc;--col:#ead9b6;--card:#fffaf0;--line:#c9b48e;--ink:#2e2218;--mute:#6b5a47;--gold:#9e2b25;--red:#9e2b25;--green:#2f5d3a;--harvest:#f2c14e;--star:#b7791f}
+:root{--bg:#f6f2ea;--col:#ece5d9;--card:#fffdf8;--line:#cfc3ae;--ink:#2e2218;--mute:#6b5a47;--gold:#9e2b25;--red:#9e2b25;--green:#2f5d3a;--harvest:#f2c14e;--star:#b7791f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Source Sans 3",system-ui,sans-serif;min-height:100vh;-webkit-user-select:none;user-select:none}
 h1,h2,h3{font-family:Arvo,Georgia,serif;font-weight:700;margin:0;line-height:1.1}
@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <!-- BOARD -->
 <style>
-.top{position:sticky;top:0;z-index:5;background:var(--red);color:#fff8ec;box-shadow:0 6px 0 var(--green);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 12px;}
+.top{position:sticky;top:0;z-index:5;background-color:var(--red);background-image:radial-gradient(rgba(255,255,255,.45) 1.3px,transparent 1.8px);background-size:30px 30px;color:#fff8ec;box-shadow:0 6px 0 var(--green);display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) 12px;}
 .top h1{font-size:24px;color:var(--harvest);margin-right:auto}
 .top .btn.ghost{border-color:#fff8ec;color:#fff8ec}
 .tally{display:flex;gap:8px;flex-wrap:wrap}
@@ -89,7 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 <div id="app" class="hidden">
   <div id="demoBar" class="demo hidden">Demo mode: open the guest page in another tab on this device to test. Add Firebase settings in common.js to go live.</div>
   <header class="top">
-    <h1 id="title">Bar orders</h1>
+    <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 4 L28 20 L23 20 L31 32 L3 32 L11 20 L6 20 Z" fill="#2f5d3a" stroke="#fff8ec" stroke-width="1.5"/><rect x="14" y="32" width="6" height="6" fill="#6b4a2f"/><circle cx="17" cy="4" r="3" fill="#f2c14e"/></svg><h1 id="title">Bar orders</h1>
     <div class="tally" id="tally"></div>
     <button class="btn ghost" id="bookBtn">Recipe book</button>
     <button class="btn ghost" id="soundBtn" aria-pressed="true">Sound on</button>
@@ -127,7 +127,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;

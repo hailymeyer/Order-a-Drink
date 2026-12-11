@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: friendly TI-TRUST company Christmas party
-   IDEA: a rack of packet-style drink cards under a festive red header
-   PICTURE: barn header, seed-packet cards with the drink photos
-   COLOUR/TYPE: barn red, pine green, harvest gold on warm wheat; Arvo + Source Sans 3
+   IDEA: a snowy Christmas card: snowman and pines in a red header, cheerful drink cards
+   PICTURE: snowman + Christmas trees under falling snow, candy-cane stripe
+   COLOUR/TYPE: Christmas red, pine green, star gold on snowy white; Arvo + Source Sans 3
    LAYOUT: one column on phones, two-across packets, sheets slide up from the bottom */
-:root{--bg:#f3e7cc;--bg2:#fbf3e2;--card:#fffaf0;--line:#d9c7a3;--ink:#2e2218;--mute:#6b5a47;--gold:#f2c14e;--red:#9e2b25;--barn:#7a1f1a;--green:#2f5d3a;--star:#b7791f}
+:root{--bg:#f6f2ea;--bg2:#fcfaf5;--card:#fffdf8;--line:#ddd3c3;--ink:#2e2218;--mute:#6b5a47;--gold:#f2c14e;--red:#9e2b25;--barn:#7a1f1a;--green:#2f5d3a;--star:#b7791f}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
@@ -34,26 +34,44 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 
 <style>
 .demo{background:#2e2218;color:#f2c14e;font-size:13px;text-align:center;padding:6px 12px}
-.barn{background:var(--red);color:#fff8ec;padding-top:env(safe-area-inset-top)}
-.barn-in{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
-.barn svg{flex:none;width:84px;height:84px}
+.xmas{background-color:var(--red);background-image:radial-gradient(rgba(255,255,255,.55) 1.3px,transparent 1.8px),radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.5px);background-size:34px 34px,22px 22px;background-position:0 0,11px 13px;color:#fff8ec;padding-top:env(safe-area-inset-top)}
+.xmas-in{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px}
+.xmas svg{flex:none;width:112px;height:84px}
 .est{font-family:Arvo,serif;font-weight:700;font-size:14px;color:var(--gold)}
 .title{font-family:Arvo,serif;font-weight:700;font-size:clamp(28px,8vw,38px);line-height:1.1;display:block}
 .who{font-size:14px;color:#f6dcd6;display:block;margin-top:2px}.who button{color:#fff8ec;text-decoration:underline;padding:6px 0;margin-left:4px}
-.stripe{height:10px;background:repeating-linear-gradient(90deg,var(--green) 0 18px,var(--gold) 18px 36px)}
+.stripe{height:12px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#ffffff 10px 20px,var(--green) 20px 30px,#ffffff 30px 40px)}
+.cheer{display:flex;flex-direction:column;align-items:center;gap:6px;margin:34px 0 0;text-align:center}
+.cheer svg{width:150px;height:113px}
+.cheer b{font-family:Arvo,serif;font-size:20px;color:var(--red)}
 </style>
 <div id="demoBar" class="demo hidden">Demo mode: orders only sync between tabs on this device. Add your Firebase settings to go live.</div>
-<header class="barn">
-  <div class="wrap barn-in">
-    <svg viewBox="0 0 96 96" aria-hidden="true">
-      <path d="M8 44 L48 12 L88 44 L88 92 L8 92 Z" fill="#7a1f1a" stroke="#f7efe0" stroke-width="3"/>
-      <rect x="28" y="54" width="40" height="38" fill="#9e2b25" stroke="#f7efe0" stroke-width="3"/>
-      <path d="M28 54 L68 92 M68 54 L28 92" stroke="#f7efe0" stroke-width="3"/>
-      <rect x="40" y="28" width="16" height="14" fill="#f2c14e" stroke="#f7efe0" stroke-width="2"/>
-      <path d="M48 2 L50 7 L55 7 L51 10 L52.5 15 L48 12 L43.5 15 L45 10 L41 7 L46 7 Z" fill="#f2c14e"/>
+<header class="xmas">
+  <div class="wrap xmas-in">
+    <svg viewBox="0 0 128 96" aria-hidden="true">
+      <ellipse cx="64" cy="92" rx="64" ry="10" fill="#ffffff"/>
+      <path d="M22 18 L38 46 L30 46 L42 66 L32 66 L46 86 L-2 86 L12 66 L2 66 L14 46 L6 46 Z" fill="#2f5d3a"/>
+      <path d="M8 46 L14 46 L10 50 Z M2 66 L12 66 L6 70 Z M30 46 L38 46 L34 50 Z M32 66 L42 66 L38 70 Z" fill="#ffffff"/>
+      <rect x="19" y="86" width="6" height="6" fill="#6b4a2f"/>
+      <path d="M22 8 L24.4 13 L30 13.6 L25.8 17.2 L27 22.6 L22 19.8 L17 22.6 L18.2 17.2 L14 13.6 L19.6 13 Z" fill="#f2c14e"/>
+      <circle cx="16" cy="56" r="2.6" fill="#d9323a"/><circle cx="29" cy="62" r="2.6" fill="#f2c14e"/><circle cx="20" cy="76" r="2.6" fill="#f2c14e"/><circle cx="34" cy="80" r="2.6" fill="#d9323a"/>
+      <path d="M110 40 L122 62 L116 62 L126 80 L94 80 L104 62 L98 62 Z" fill="#3e7a4c"/>
+      <path d="M98 62 L104 62 L101 65 Z M116 62 L122 62 L119 65 Z" fill="#ffffff"/>
+      <rect x="107" y="80" width="6" height="8" fill="#6b4a2f"/>
+      <circle cx="68" cy="74" r="17" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <circle cx="68" cy="47" r="12" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <rect x="57" y="32" width="22" height="4" rx="1" fill="#2e2218"/>
+      <rect x="61" y="18" width="14" height="15" rx="1" fill="#2e2218"/>
+      <rect x="61" y="28" width="14" height="4" fill="#d9323a"/>
+      <circle cx="64" cy="45" r="1.6" fill="#2e2218"/><circle cx="72" cy="45" r="1.6" fill="#2e2218"/>
+      <path d="M68 48 L77 50 L68 51 Z" fill="#f08a24"/>
+      <path d="M57 57 Q68 63 79 57 L79 61 Q68 67 57 61 Z" fill="#d9323a"/>
+      <path d="M73 60 L76 72 L71 72 Z" fill="#2f5d3a"/>
+      <circle cx="68" cy="70" r="1.8" fill="#2e2218"/><circle cx="68" cy="77" r="1.8" fill="#2e2218"/><circle cx="68" cy="84" r="1.8" fill="#2e2218"/>
+      <path d="M52 70 L40 60 M84 70 L95 58" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
     </svg>
     <div>
-      <span class="est">Company Christmas Party</span>
+      <span class="est">Merry Christmas!</span>
       <span class="title">TI-TRUST</span>
       <span class="who hidden" id="who">Ordering as <b id="whoName"></b> <button id="changeName">Change name</button></span>
     </div>
@@ -75,7 +93,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <main class="wrap welcome" id="welcome">
   <div class="hero" id="hero"></div>
-  <div><h1>Welcome to the TI-TRUST holiday bar</h1><p>Order from anywhere in the house. We'll let you know the moment your drinks are ready at <b id="barName">the bar</b> downstairs.</p></div>
+  <div><h1>Welcome to the TI-TRUST Christmas bar</h1><p>Grab some Christmas cheer from anywhere in the house. We'll let you know the moment your drinks are ready at <b id="barName">the bar</b> downstairs.</p></div>
   <form class="namebox" id="nameForm">
     <label for="nameInput">What's your name?</label>
     <input id="nameInput" autocomplete="given-name" maxlength="30" placeholder="So the bartender knows who it's for" required>
@@ -95,7 +113,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .ord-h h3{font-size:20px}.ord.ready h3{color:var(--red)}.ord-h small{color:var(--mute);white-space:nowrap}
 .ord-items{color:var(--mute);font-size:15px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.steps div{height:7px;border-radius:2px;background:#e3d4b3}.steps div.on{background:var(--green)}
+.steps div{height:7px;border-radius:2px;background:#e6ddcf}.steps div.on{background:var(--green)}
 .steplbl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)}
 .steplbl span.on{color:var(--ink);font-weight:700}
 .sec{margin:22px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -105,7 +123,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 .card{background:var(--card);border:2px solid var(--ink);border-radius:4px;overflow:hidden;text-align:left;display:flex;flex-direction:column;transition:transform .15s}
 .card:active{transform:scale(.97)}
 .card .band{color:#fff8ec;font-family:Arvo,serif;font-weight:700;font-size:12px;padding:5px 9px}
-.card .art .dimg{width:100%;height:auto;border-bottom:2px dashed #c9b48e}
+.card .art .dimg{width:100%;height:auto;border-bottom:2px dashed #d6c9b4}
 .card .cb{padding:8px 9px 11px;display:grid;gap:3px}
 .card h3{font-size:15px}.card p{margin:0;font-size:13px;color:var(--mute);line-height:1.35}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:30px 0 0}
@@ -117,12 +135,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   <div class="sec"><h2>Craft cocktails</h2><span>House classics</span></div>
   <div class="grid" id="craftGrid"></div>
   <p class="foot" id="alertsRow"></p>
+  <div class="cheer"><svg viewBox="0 0 128 96" role="img" aria-label="Snowman and Christmas trees">
+      <ellipse cx="64" cy="92" rx="64" ry="10" fill="#ffffff"/>
+      <path d="M22 18 L38 46 L30 46 L42 66 L32 66 L46 86 L-2 86 L12 66 L2 66 L14 46 L6 46 Z" fill="#2f5d3a"/>
+      <path d="M8 46 L14 46 L10 50 Z M2 66 L12 66 L6 70 Z M30 46 L38 46 L34 50 Z M32 66 L42 66 L38 70 Z" fill="#ffffff"/>
+      <rect x="19" y="86" width="6" height="6" fill="#6b4a2f"/>
+      <path d="M22 8 L24.4 13 L30 13.6 L25.8 17.2 L27 22.6 L22 19.8 L17 22.6 L18.2 17.2 L14 13.6 L19.6 13 Z" fill="#f2c14e"/>
+      <circle cx="16" cy="56" r="2.6" fill="#d9323a"/><circle cx="29" cy="62" r="2.6" fill="#f2c14e"/><circle cx="20" cy="76" r="2.6" fill="#f2c14e"/><circle cx="34" cy="80" r="2.6" fill="#d9323a"/>
+      <path d="M110 40 L122 62 L116 62 L126 80 L94 80 L104 62 L98 62 Z" fill="#3e7a4c"/>
+      <path d="M98 62 L104 62 L101 65 Z M116 62 L122 62 L119 65 Z" fill="#ffffff"/>
+      <rect x="107" y="80" width="6" height="8" fill="#6b4a2f"/>
+      <circle cx="68" cy="74" r="17" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <circle cx="68" cy="47" r="12" fill="#ffffff" stroke="#dfe6ea" stroke-width="2"/>
+      <rect x="57" y="32" width="22" height="4" rx="1" fill="#2e2218"/>
+      <rect x="61" y="18" width="14" height="15" rx="1" fill="#2e2218"/>
+      <rect x="61" y="28" width="14" height="4" fill="#d9323a"/>
+      <circle cx="64" cy="45" r="1.6" fill="#2e2218"/><circle cx="72" cy="45" r="1.6" fill="#2e2218"/>
+      <path d="M68 48 L77 50 L68 51 Z" fill="#f08a24"/>
+      <path d="M57 57 Q68 63 79 57 L79 61 Q68 67 57 61 Z" fill="#d9323a"/>
+      <path d="M73 60 L76 72 L71 72 Z" fill="#2f5d3a"/>
+      <circle cx="68" cy="70" r="1.8" fill="#2e2218"/><circle cx="68" cy="77" r="1.8" fill="#2e2218"/><circle cx="68" cy="84" r="1.8" fill="#2e2218"/>
+      <path d="M52 70 L40 60 M84 70 L95 58" stroke="#6b4a2f" stroke-width="2.4" stroke-linecap="round"/>
+    </svg><b>Merry Christmas &amp; Happy New Year</b><span class="foot" style="margin:0">from everyone at TI-TRUST</span></div>
   <p class="foot">Please drink responsibly — water and soft drinks are always free at the bar.</p>
 </main>
 
 <!-- CART BUTTON -->
 <style>
-.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,rgba(243,231,204,0));z-index:5;display:flex;justify-content:center}
+.cartbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,rgba(246,242,234,0));z-index:5;display:flex;justify-content:center}
 .cartbar .btn{width:100%;max-width:520px;justify-content:space-between;box-shadow:0 10px 24px rgba(46,34,24,.3)}
 .cartbar .count{background:var(--gold);color:var(--ink);border-radius:6px;min-width:32px;height:32px;display:grid;place-items:center;font-size:15px;padding:0 8px}
 </style>
@@ -169,7 +209,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <div class="scrim" id="rate" role="dialog" aria-modal="true" aria-label="Rate your drinks"><div class="sheet" id="rateSheet"></div></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 {
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;

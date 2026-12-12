@@ -5,6 +5,7 @@
    Only one ad at a time, at least 10 minutes apart. If the phone was locked or the
    page closed when an ad came due, it shows the next time they're on the menu.
    It waits until the guest is on the menu with nothing else open.
+   Preview one now: ?play=redbeard or ?play=social on the guest link.
    Testing: add ?ad to the guest link → Red Beard 5 s after sign-up, Social Club
    about 25 s after, each then every 60 s. */
 (function () {
@@ -104,11 +105,14 @@
     const ready = ADS.filter(ad => dueAt(ad) <= now).sort((x, y) => dueAt(x) - dueAt(y));
     return ready[0] || null;
   }
+  // ?play=redbeard or ?play=social plays that ad as soon as the guest is on the menu (for previews).
+  const pm = location.search.match(/[?&]play=(redbeard|social)\b/);
+  let forced = pm ? pm[1] : null;
   function onMenu() { const m = document.getElementById("menu"); return !!m && m.classList.contains("on"); }
   setInterval(() => {
     if (document.hidden || open || !onMenu()) return;
-    if (st.signup == null) { st.signup = Date.now(); save(); return; }   // first time on the menu = signed up
-    const ad = nextDue();
-    if (ad && !document.querySelector(".scrim.on")) show(ad);
+    if (st.signup == null) { st.signup = Date.now(); save(); if (!forced) return; }   // first time on the menu = signed up
+    const ad = forced ? ADS.find(x => x.id === forced) : nextDue();
+    if (ad && !document.querySelector(".scrim.on")) { forced = null; show(ad); }
   }, 1000);
 })();

@@ -150,7 +150,8 @@ Guest phones play two full-screen parody "video ads" (`ad.js`, photos in `images
 - Staggered, so a guest sees an ad about every 30 minutes, never two within 10 minutes.
 - If the phone was locked or the page closed when an ad came due, it plays the next time they're on the menu.
 - Ads wait until the guest is on the menu with nothing open, so they never interrupt ordering. Drink-ready alerts still show on top.
-- To test, open the guest link with `?ad` on the end: Red Beard after about 5 seconds, Social Club about 20 seconds later, each repeating every minute.
+- To preview one right now: add `?play=redbeard` or `?play=social` to the guest link.
+- To test the timing, open the guest link with `?ad` on the end: Red Beard after about 5 seconds, Social Club about 20 seconds later, each repeating every minute.
 - Change timing in the `ADS` list in `ad.js` (`first`, `every`, `len`, `skipAt`).
 
 ## Automatic updates

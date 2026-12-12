@@ -138,15 +138,20 @@ Search by guest or drink name. **Copy as spreadsheet** copies everything, one ro
 
 Test orders show up here too. Delete the `orders` collection in Firebase before the party to start fresh.
 
-## The "Red Beard" ad
+## In-app ads (Red Beard and Social Club)
 
-Guest phones show a 20-second, 5-slide ESOP Partners parody ad (`ad.js`, photos in `images/ad-*.jpg`).
+Guest phones play two full-screen parody "video ads" (`ad.js`, photos in `images/ad-*.jpg`):
 
-- First appears **5 minutes after the guest signs up** (enters their name), then **once every hour**. If their phone was locked or the page closed when it came due, it shows the next time they're on the menu.
-- It waits until the guest is on the menu with nothing open, so it never interrupts ordering. Drink-ready alerts still show on top of it.
-- **Skip Ad** unlocks at 0:15; otherwise it ends on its own at 0:20.
-- To test it, open the guest link with `?ad` on the end. The first ad comes 5 seconds after sign-up, then every 60 seconds.
-- Change the timing at the top of `ad.js` (`FIRST` and `EVERY`).
+| Ad | Length | Skip | First shows | Then |
+|---|---|---|---|---|
+| Red Beard (ESOP Partners) | 20 s, 5 slides | at 0:15 | 5 min after sign-up | every hour |
+| Social Club ("Inquire with the bartender downstairs") | 12 s, 3 slides | at 0:08 | 35 min after sign-up | every hour |
+
+- Staggered, so a guest sees an ad about every 30 minutes, never two within 10 minutes.
+- If the phone was locked or the page closed when an ad came due, it plays the next time they're on the menu.
+- Ads wait until the guest is on the menu with nothing open, so they never interrupt ordering. Drink-ready alerts still show on top.
+- To test, open the guest link with `?ad` on the end: Red Beard after about 5 seconds, Social Club about 20 seconds later, each repeating every minute.
+- Change timing in the `ADS` list in `ad.js` (`first`, `every`, `len`, `skipAt`).
 
 ## Automatic updates
 

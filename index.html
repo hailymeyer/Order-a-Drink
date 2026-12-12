@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.11";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-12.1";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -134,6 +134,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 .card .band{color:#fff8ec;font-family:Arvo,serif;font-weight:700;font-size:12px;padding:5px 9px}
 .card .art .dimg{width:100%;height:auto;border-bottom:2px dashed #d6c9b4}
 .card .cb{padding:8px 9px 11px;display:grid;gap:3px}
+.card.out .art{filter:grayscale(1);opacity:.5}.card.out h3,.card.out p{color:var(--mute)}
 .card h3{font-size:15px}.card p{margin:0;font-size:13px;color:var(--mute);line-height:1.35}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:30px 0 0}
 .custom{background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:14px;display:grid;gap:8px}
@@ -232,7 +233,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 <button class="readybar hidden" id="readyBar" type="button"><b>Your drinks are ready for pickup!</b><span>Head down to the bar.</span></button>
 
-<script src="common.js?v=10"></script>
+<script src="common.js?v=11"></script>
 <script>
 (function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, sysNotify, timeAgo } = BB;
@@ -277,8 +278,8 @@ $("#changeName").addEventListener("click", () => {
 /* ---- menu cards ---- */
 function cardHTML(d, n) {
   const s = summary[d.id];
-  return `<button class="card" data-id="${d.id}">
-    <span class="band" style="background:${d.featured ? "var(--red)" : "var(--green)"}">${d.featured ? "Holiday special" : "Craft cocktail"}</span>
+  return `<button class="card${d.soldOut ? " out" : ""}" data-id="${d.id}">
+    <span class="band" style="background:${d.soldOut ? "#6b5a47" : d.featured ? "var(--red)" : "var(--green)"}">${d.soldOut ? "Out of stock" : d.featured ? "Holiday special" : "Craft cocktail"}</span>
     <div class="art">${drinkSVG(d)}</div>
     <div class="cb"><h3>${esc(d.name)}</h3><p>${esc(d.tagline)}</p>${starsHTML(s && s.avg, s && s.n)}</div></button>`;
 }
@@ -308,9 +309,9 @@ function openDetail(id) {
     <p class="d-desc">${esc(d.description)}</p>
     <div class="d-rate">${starsHTML(s && s.avg, s && s.n)}</div>
     <div class="qtyrow"><div class="stepper"><button data-q="-1" aria-label="One fewer">−</button><output id="dq">1</output><button data-q="1" aria-label="One more">+</button></div>
-    <button class="btn" id="addBtn">Add to order</button></div>`;
+    <button class="btn" id="addBtn"${d.soldOut ? " disabled" : ""}>${d.soldOut ? "Out of stock" : "Add to order"}</button></div>`;
   $("#detailSheet").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { detailQty = Math.max(1, Math.min(6, detailQty + +b.dataset.q)); $("#dq").textContent = detailQty; });
-  $("#addBtn").onclick = () => { cart[id] = (cart[id] || 0) + detailQty; renderCartBar(); closeSheet("detail"); toast(`Added ${detailQty > 1 ? detailQty + " × " : ""}${d.name}`, "Keep browsing or review your order below."); };
+  $("#addBtn").onclick = () => { if (d.soldOut) return; cart[id] = (cart[id] || 0) + detailQty; renderCartBar(); closeSheet("detail"); toast(`Added ${detailQty > 1 ? detailQty + " × " : ""}${d.name}`, "Keep browsing or review your order below."); };
   openSheet("detail");
 }
 
@@ -345,7 +346,7 @@ function renderCart() {
 }
 async function submitOrder() {
   const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "Sending…";
-  const items = []; Object.entries(cart).forEach(([id, q]) => { for (let i = 0; i < q; i++) items.push(id.startsWith(CUSTOM) ? { key: "custom-" + items.length, drinkId: "custom", name: info(id).name, custom: true, done: false } : { key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
+  const items = []; Object.entries(cart).forEach(([id, q]) => { if (byId[id] && byId[id].soldOut) return; for (let i = 0; i < q; i++) items.push(id.startsWith(CUSTOM) ? { key: "custom-" + items.length, drinkId: "custom", name: info(id).name, custom: true, done: false } : { key: id + "-" + i, drinkId: id, name: byId[id].name, done: false }); });
   const order = { guestId: me.id, guest: me.name, items, note: ($("#note").value || "").trim(), status: "new", createdAt: Date.now() };
   try {
     const s = await getStore(); const oid = await s.createOrder(order);

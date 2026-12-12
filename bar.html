@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </style>
 <script>
 /* Auto-update: if a newer version is published (see version.json), reload once with a cache-busting address. */
-(function(){var B="2026-12-11.11";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
+(function(){var B="2026-12-12.1";try{var q=location.search,c=q.replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");if(c!==q)history.replaceState(null,"",location.pathname+c+location.hash)
 fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(!v.build||v.build===B)return;var k="bb_upd";if(sessionStorage.getItem(k)===v.build)return;sessionStorage.setItem(k,v.build);location.replace(location.pathname+(location.search?location.search+"&":"?")+"r="+Date.now()+location.hash)}).catch(function(){})}catch(e){}})();
 </script>
 </head>
@@ -138,6 +138,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 .wu-d{position:relative;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:6px;display:grid;gap:4px;align-content:start;text-align:left;font-size:13px;font-weight:700;line-height:1.2}
 .wu-d .dimg{width:100%;height:auto}
 .wu-d.on{border-color:var(--green);background:#eef5ea}
+.wu-d.out{opacity:.45}.wu-d.out .dimg{filter:grayscale(1)}.wu-d.out small{color:var(--red);font-weight:800}
 .wu-d .q{position:absolute;top:2px;right:2px;background:var(--green);color:#fff8ec;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px}
 .wu-row{display:flex;gap:8px}.wu-row .wu-in{flex:1}
 .wu-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600}
@@ -159,7 +160,7 @@ fetch("version.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.j
 </style>
 <div class="scrim" id="recipe" role="dialog" aria-modal="true" aria-label="Recipe"><div class="side" id="side"></div></div>
 
-<script src="common.js?v=10"></script>
+<script src="common.js?v=11"></script>
 <script>
 (function () {   // a function wrapper (not a bare { } block): Safari 12 loses block variables inside functions
 const { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo } = BB;
@@ -524,7 +525,7 @@ function openWalkup() {
     <label class="wu-l" for="wuName">Guest name</label>
     <input class="wu-in" id="wuName" maxlength="30" autocomplete="off" placeholder="Who's it for?">
     <h3>Menu</h3>
-    <div class="wu-grid">${MENU.map(d => `<button class="wu-d" data-wu="${d.id}">${drinkSVG(d)}<span>${esc(d.name)}</span><b class="q hidden"></b></button>`).join("")}</div>
+    <div class="wu-grid">${MENU.map(d => `<button class="wu-d${d.soldOut ? " out" : ""}" data-wu="${d.id}"${d.soldOut ? " disabled" : ""}>${drinkSVG(d)}<span>${esc(d.name)}${d.soldOut ? "<br><small>Out of stock</small>" : ""}</span><b class="q hidden"></b></button>`).join("")}</div>
     <h3>Something else</h3>
     <form class="wu-row" id="wuCustomForm"><input class="wu-in" id="wuCustom" maxlength="40" autocomplete="off" placeholder="e.g. Jack and Coke"><button class="btn green" type="submit">Add</button></form>
     <h3>This order</h3>

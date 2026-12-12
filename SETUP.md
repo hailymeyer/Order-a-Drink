@@ -157,3 +157,7 @@ Guest phones play two full-screen parody "video ads" (`ad.js`, photos in `images
 ## Automatic updates
 
 Both pages check `version.json` when they open. If a newer version has been published, they reload once to get it, so phones and the iPad don't get stuck on an old cached copy. When you change the app, bump the `build` value in `version.json` and the matching `var B="…"` line near the top of `index.html` and `bar.html`.
+
+## Out of stock
+
+To mark a drink out of stock, add `soldOut: true,` to its entry in the `MENU` list in `common.js` (Paloma currently has it). Guests see it greyed out with an "Out of stock" label and can't add it, and it's disabled in the bar's walk-up panel. Remove `soldOut: true,` to bring it back.

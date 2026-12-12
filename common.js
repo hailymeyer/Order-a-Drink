@@ -27,6 +27,7 @@
   };
 
   /* ================== 2. MENU — what guests see (no recipes) ================== */
+  // soldOut: true greys a drink out as "Out of stock" on the guest menu and the bar's walk-up panel.
   // img: photo in the images folder. Without img, a drawn glass is used (glass/color/garnish below).
   // glass: rocks | highball | coupe | martini | flute | wine | mug
   // garnish: paperPlane | orangePeel | cherry | lime | grapefruit | orangeWheel | rosemary | cinnamon | cranberries | coffee | ginger | candycane | bitters
@@ -69,7 +70,7 @@
       tagline: "Gin · lemon · Champagne",
       description: "Crisp Hendrick’s botanical gin shaken briskly with fresh-squeezed lemon juice and pure simple syrup, topped with chilled Brut Champagne. Served in a sparkling flute and finished with a fragrant, hand-expressed lemon twist.",
       notes: ["Sparkling", "Crisp", "Elegant"], spirit: "Gin & Champagne" },
-    { id: "paloma", name: "Paloma", img: "images/paloma.jpg",
+    { id: "paloma", name: "Paloma", img: "images/paloma.jpg", soldOut: true,
       tagline: "Tequila · pink grapefruit · sea salt",
       description: "Crisp blanco tequila and fresh-squeezed lime juice built over ice in a flaky sea-salt-rimmed highball glass and topped with sparkling pink grapefruit soda. Finished with a fresh ruby grapefruit wedge and lime wheel.",
       notes: ["Crisp", "Tart", "Bubbly"], spirit: "Tequila" }

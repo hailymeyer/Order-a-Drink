@@ -26,7 +26,7 @@ Demo mode can't sync between different phones. For the party you need step 1.
 1. Go to **console.firebase.google.com** → **Create a project** (name it e.g. `basement-bar`). You can turn Google Analytics off.
 2. In the left menu: **Build → Firestore Database → Create database**. Choose a US location and **Start in production mode**.
 3. Open the **Rules** tab, delete what's there, paste in the contents of `firestore.rules`, and click **Publish**.
-   (These rules allow ordering and rating until **Dec 20, 2026**, then lock the database.)
+   (These rules allow ordering and rating until **Jan 2, 2027** (Jan 1, 6 PM Central), then lock the database. After that, orders fail with "The bar isn't taking orders right now". To reopen, change the date in `firestore.rules`, paste it into the Rules tab again and click **Publish**.)
 4. Click the gear icon → **Project settings** → scroll to **Your apps** → click the **`</>`** (Web) icon → give it a nickname → **Register app**. (Skip Firebase Hosting here.)
 5. Firebase shows a `firebaseConfig = { … }` block. Copy just the `{ … }` part.
 6. Open `common.js` and replace `firebase: null` with your config, like this:

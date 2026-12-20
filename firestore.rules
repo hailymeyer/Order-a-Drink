@@ -1,8 +1,9 @@
 rules_version = '2';
-// Party rules: anyone with the link can order and rate until Dec 20, 2026, then everything locks.
+// Party rules: anyone with the link can order and rate until Jan 2, 2027 (00:00 UTC = Jan 1, 6 PM Central), then everything locks.
+// To use the app again later, change the date below and publish these rules in the Firebase console.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function partyOn() { return request.time < timestamp.date(2026, 12, 20); }
+    function partyOn() { return request.time < timestamp.date(2027, 1, 2); }
 
     match /orders/{id} {
       allow read: if partyOn();

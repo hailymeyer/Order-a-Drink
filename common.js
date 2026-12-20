@@ -244,10 +244,19 @@ ${rimDeco}${garn}</svg>`;
   function sysNotify(title, body) {
     try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body }); } catch (e) {}
   }
+  /* Why a Firebase call failed. Firestore works the same on cell data and Wi-Fi, so only
+     say "no connection" when the phone really is offline. "closed" means the database
+     rules refused it (for example, the party end date in firestore.rules has passed). */
+  function failReason(e) {
+    const code = (e && e.code) || "";
+    if (code === "permission-denied") return "closed";
+    if (navigator.onLine === false || code === "unavailable") return "offline";
+    return "other";
+  }
   function timeAgo(t) {
     const s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + " hr ago";
   }
 
-  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo };
+  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo, failReason };
 })();

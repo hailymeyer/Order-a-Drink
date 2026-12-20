@@ -1,0 +1,21 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "orders": {
+      ".read": "now < 1798848000000",
+      ".indexOn": ["createdAt"],
+      "$id": {
+        ".write": "now < 1798848000000 && newData.exists()",
+        ".validate": "newData.child('items').hasChildren() && !newData.child('items/20').exists() && newData.child('status').isString() && (data.exists() || newData.child('status').val() === 'new')"
+      }
+    },
+    "ratings": {
+      ".read": "now < 1798848000000",
+      "$id": {
+        ".write": "now < 1798848000000 && !data.exists() && newData.exists()",
+        ".validate": "newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5"
+      }
+    }
+  }
+}

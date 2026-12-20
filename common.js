@@ -11,6 +11,7 @@
     firebase:  {
   apiKey: "AIzaSyCc67mw8-POfYdeazLQvY7hIqMetNm-Nt0",
   authDomain: "basement-bar-56d72.firebaseapp.com",
+  databaseURL: "https://basement-bar-56d72-default-rtdb.firebaseio.com",
   projectId: "basement-bar-56d72",
   storageBucket: "basement-bar-56d72.firebasestorage.app",
   messagingSenderId: "580270829614",
@@ -168,23 +169,35 @@ ${rimDeco}${garn}</svg>`;
       async clearAll() { write(K_O, {}); write(K_R, []); }
     };
   }
+  /* Firebase Realtime Database. Orders live under /orders/{id}, ratings under /ratings/{id}.
+     The Realtime Database has no "saved yet?" flags like Firestore, so the store counts its
+     own unfinished writes and watches /.info/connected for the bar screen's indicator. */
   async function firebaseStore(cfg) {
     const V = "10.12.2", base = `https://www.gstatic.com/firebasejs/${V}/`;
     const { initializeApp } = await import(base + "firebase-app.js");
-    const F = await import(base + "firebase-firestore.js");
-    const db = F.getFirestore(initializeApp(cfg));
-    const orders = F.collection(db, "orders"), ratings = F.collection(db, "ratings");
+    const R = await import(base + "firebase-database.js");
+    const db = R.getDatabase(initializeApp(cfg));
+    const list = snap => { const out = []; snap.forEach(c => { out.push({ ...c.val(), id: c.key }); }); return out; };
+    const one = snap => snap.exists() ? { ...snap.val(), id: snap.key } : null;
+    let pending = 0, connected = true; const metaSubs = new Set();
+    const tellMeta = () => metaSubs.forEach(f => f({ pending: pending > 0, cache: !connected }));
+    R.onValue(R.ref(db, ".info/connected"), s => { connected = s.val() === true; tellMeta(); });
+    const track = async p => { pending++; tellMeta(); try { return await p; } finally { pending--; tellMeta(); } };
     return {
       mode: "live",
-      async createOrder(o) { const r = await F.addDoc(orders, o); return r.id; },
-      async updateOrder(id, patch) { await F.updateDoc(F.doc(db, "orders", id), patch); },
+      async createOrder(o) { const r = R.push(R.ref(db, "orders")); await track(R.set(r, o)); return r.key; },
+      async updateOrder(id, patch) { await track(R.update(R.ref(db, "orders/" + id), patch)); },
       // meta(): tells the bar screen whether its changes have reached the server yet
-      onOrders(cb, err, meta) { return F.onSnapshot(F.query(orders, F.orderBy("createdAt")), { includeMetadataChanges: true }, s => {
-        cb(s.docs.map(d => ({ ...d.data(), id: d.id }))); if (meta) meta({ pending: s.metadata.hasPendingWrites, cache: s.metadata.fromCache }); }, err); },
-      onOrder(id, cb, err) { return F.onSnapshot(F.doc(db, "orders", id), s => cb(s.exists() ? { ...s.data(), id: s.id } : null), err); },
-      async getOrder(id) { const s = await F.getDocFromServer(F.doc(db, "orders", id)); return s.exists() ? { ...s.data(), id: s.id } : null; },
-      async addRating(r) { await F.addDoc(ratings, r); },
-      onRatings(cb, err) { return F.onSnapshot(ratings, s => cb(s.docs.map(d => ({ ...d.data(), id: d.id }))), err); }
+      onOrders(cb, err, meta) {
+        const off = R.onValue(R.query(R.ref(db, "orders"), R.orderByChild("createdAt")), s => cb(list(s)), err);
+        if (!meta) return off;
+        metaSubs.add(meta); meta({ pending: pending > 0, cache: !connected });
+        return () => { off(); metaSubs.delete(meta); };
+      },
+      onOrder(id, cb, err) { return R.onValue(R.ref(db, "orders/" + id), s => cb(one(s)), err); },
+      async getOrder(id) { return one(await R.get(R.ref(db, "orders/" + id))); },
+      async addRating(r) { await track(R.set(R.push(R.ref(db, "ratings")), r)); },
+      onRatings(cb, err) { return R.onValue(R.ref(db, "ratings"), s => cb(list(s)), err); }
     };
   }
   let storeP = null;
@@ -244,10 +257,19 @@ ${rimDeco}${garn}</svg>`;
   function sysNotify(title, body) {
     try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body }); } catch (e) {}
   }
+  /* Why a Firebase call failed. Firebase works the same on cell data and Wi-Fi, so only
+     say "no connection" when the phone really is offline. "closed" means the database
+     rules refused it (for example, the party end date in database.rules.json has passed). */
+  function failReason(e) {
+    const code = String((e && e.code) || "").toLowerCase().replace(/_/g, "-");
+    if (code === "permission-denied" || /permission.denied/i.test((e && e.message) || "")) return "closed";
+    if (navigator.onLine === false || code === "unavailable") return "offline";
+    return "other";
+  }
   function timeAgo(t) {
     const s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + " hr ago";
   }
 
-  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo };
+  window.BB = { CONFIG, MENU, drinkSVG, getStore, ratingSummary, starsHTML, esc, unlockAudio, chime, playTune, sysNotify, timeAgo, failReason };
 })();

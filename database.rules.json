@@ -16,6 +16,10 @@
         ".write": "now < 1798848000000 && !data.exists() && newData.exists()",
         ".validate": "newData.child('stars').isNumber() && newData.child('stars').val() >= 1 && newData.child('stars').val() <= 5"
       }
+    },
+    "bourbon": {
+      ".read": "now < 1830297600000",
+      ".write": "now < 1830297600000"
     }
   }
 }

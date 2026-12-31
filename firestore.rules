@@ -1,0 +1,467 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — "The Rickhouse Blind" (Order-a-Drink/bourbon)
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore collections:
+//
+// 0. Collection: bourbon_config
+//    Document ID: 'invite' (single host-managed invite document)
+//    Fields:
+//      - ryanEmail: string (required, lowercase email, 3..320 chars)
+//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
+//    Access:
+//      - get: verified admin, or authenticated verified user whose email.lower() == ryanEmail
+//      - list, create, update, delete: verified admin only
+//
+// 1. Collection: bourbon_seats
+//    Document ID: {seatId} where seatId in ['haily', 'ryan']
+//    Fields:
+//      - seat: string (required, immutable, in ['haily', 'ryan'], must match seatId)
+//      - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
+//    Access:
+//      - read: seated participants, verified admin, or invited Ryan (zero PII stored)
+//      - create: 'haily' reserved for verified admin; 'ryan' reserved for invited Ryan;
+//                prevents double-seat claiming
+//      - update: seat owner only, immutable ['seat', 'ownerId']
+//      - delete: verified admin only (tasting reset)
+//
+// 2. Collection: bourbon_pours
+//    Document ID: {docId} formatted as "<pourId>_<seat>" (e.g., "1_haily" .. "12_ryan")
+//    Fields:
+//      - pourId: int (required, immutable, 1..12)
+//      - seat: string (required, immutable, in ['haily', 'ryan'])
+//      - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//      - proofRange: string (required, in ['', 'under100', 'exact100', 'over100']; non-empty when locked == true)
+//      - exactProof: number (required, 80..130)
+//      - mashbill: string (required, in ['', 'low_rye', 'high_rye', 'rye', 'wheated']; non-empty when locked == true)
+//      - age: string (required, in ['', 'nas', 'young', 'mid', 'ultra']; non-empty when locked == true)
+//      - finish: string (required, in ['', 'oak', 'charcoal', 'sherry', 'toasted']; non-empty when locked == true)
+//      - price: string (required, in ['', 'under50', '50_75', '80_120', '200plus']; non-empty when locked == true)
+//      - rating: number (required, 1..10)
+//      - hintsUsed: int (required, 0..3, monotonically non-decreasing on update)
+//      - locked: bool (required; once true, document is sealed against further updates)
+//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
+//    Access:
+//      - read: seated participants or verified admin
+//      - create: owner of matching bourbon_seats/{seat}, only while pour is not force-revealed
+//      - update: doc owner + seat owner while unlocked and not force-revealed, monotonic hintsUsed
+//      - delete: verified admin only (prevents delete-and-recreate bypass)
+//
+// 3. Collection: bourbon_matches
+//    Document ID: {docId} formatted as "f<flightId>_<seat>" (e.g., "f1_haily", "f2_ryan")
+//    Fields:
+//      - flightId: int (required, in [1, 2])
+//      - seat: string (required, in ['haily', 'ryan'])
+//      - ownerId: string (required, 1..128 chars, == request.auth.uid on create)
+//      - picks: map (required, size 6; Flight 1 maps '1'..'6' bijectively to 'b1'..'b6';
+//                    Flight 2 maps '7'..'12' bijectively to 'b7'..'b12')
+//      - locked: bool (required, must be true)
+//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
+//    Access:
+//      - read: seated participants or verified admin
+//      - create: owner of matching bourbon_seats/{seat}, only while no barrel in flight is cracked
+//      - update: denied (immutable after creation)
+//      - delete: verified admin only (tasting reset)
+//
+// 4. Collection: bourbon_reveals
+//    Document ID: {docId} formatted as "p_<pourId>" (pour_spec) or "b_<pourId>" (barrel_crack)
+//    Fields:
+//      - kind: string (required, in ['pour_spec', 'barrel_crack'])
+//      - pourId: int (required, 1..12)
+//      - flightId: int (required, 1 for pourId 1..6, 2 for pourId 7..12)
+//      - revealedBy: string (required, 1..128 chars, == request.auth.uid on create)
+//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
+//    Access:
+//      - read: seated participants or verified admin
+//      - create: verified admin, or seated participant who has locked their own
+//                pour (for pour_spec) or flight match board (for barrel_crack)
+//      - update: denied (immutable after creation)
+//      - delete: verified admin only (tasting reset)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Bootstrapped verified admin email only (never derived from document data)
+    function isAdmin() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email == 'haily.b.meyer@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() &&
+        'ownerId' in resource.data &&
+        resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasExactFields(data, fields) {
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUid(val) {
+      return val is string && val.size() > 0 && val.size() <= 128;
+    }
+
+    function isValidEpochMs(val) {
+      return val is int && val > 0 && val < 100000000000000;
+    }
+
+    function isValidSeatName(val) {
+      return val is string && val in ['haily', 'ryan'];
+    }
+
+    // Short-circuited check that caller matches the host-invited Ryan email
+    function isInvitedRyan() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/bourbon_config/invite) &&
+        'ryanEmail' in get(/databases/$(database)/documents/bourbon_config/invite).data &&
+        request.auth.token.email.lower() == get(/databases/$(database)/documents/bourbon_config/invite).data.ryanEmail;
+    }
+
+    // Short-circuited seat ownership check (exists() strictly before get())
+    function ownsSeat(seat) {
+      return isAuthenticated() &&
+        isValidSeatName(seat) &&
+        exists(/databases/$(database)/documents/bourbon_seats/$(seat)) &&
+        'ownerId' in get(/databases/$(database)/documents/bourbon_seats/$(seat)).data &&
+        get(/databases/$(database)/documents/bourbon_seats/$(seat)).data.ownerId == request.auth.uid;
+    }
+
+    function isParticipant() {
+      return isAdmin() || ownsSeat('haily') || ownsSeat('ryan');
+    }
+
+    // Short-circuited check that caller does not already hold the specified seat
+    function doesNotOwnSeat(seat) {
+      return !exists(/databases/$(database)/documents/bourbon_seats/$(seat)) ||
+        !('ownerId' in get(/databases/$(database)/documents/bourbon_seats/$(seat)).data) ||
+        get(/databases/$(database)/documents/bourbon_seats/$(seat)).data.ownerId != request.auth.uid;
+    }
+
+    // Anti-squatting ('haily' reserved for admin, 'ryan' reserved for invited Ryan) & no double-claiming
+    function canClaimSeat(seatId) {
+      return (seatId == 'haily' && isAdmin() && doesNotOwnSeat('ryan')) ||
+        (seatId == 'ryan' && isInvitedRyan() && doesNotOwnSeat('haily'));
+    }
+
+    // Post-reveal lockout helpers for pours and flight matches
+    function isPourNotForceRevealed(pourId) {
+      return pourId is int &&
+        pourId >= 1 &&
+        pourId <= 12 &&
+        !exists(/databases/$(database)/documents/bourbon_reveals/$('p_' + string(pourId)));
+    }
+
+    function isFlightNotCracked(flightId) {
+      return (flightId == 1 &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_1) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_2) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_3) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_4) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_5) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_6)) ||
+        (flightId == 2 &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_7) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_8) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_9) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_10) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_11) &&
+          !exists(/databases/$(database)/documents/bourbon_reveals/b_12));
+    }
+
+    // Short-circuited lock precondition helpers for bourbon_reveals
+    function isPourLocked(pourId, seat) {
+      return pourId is int &&
+        pourId >= 1 &&
+        pourId <= 12 &&
+        isValidSeatName(seat) &&
+        exists(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)) &&
+        'locked' in get(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)).data &&
+        get(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)).data.locked == true;
+    }
+
+    function isMatchLocked(flightId, seat) {
+      return flightId is int &&
+        flightId in [1, 2] &&
+        isValidSeatName(seat) &&
+        exists(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)) &&
+        'locked' in get(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)).data &&
+        get(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)).data.locked == true;
+    }
+
+    function canCreateReveal(data) {
+      return (data.kind == 'pour_spec' && (
+          isAdmin() ||
+          (ownsSeat('haily') && isPourLocked(data.pourId, 'haily')) ||
+          (ownsSeat('ryan') && isPourLocked(data.pourId, 'ryan'))
+        )) ||
+        (data.kind == 'barrel_crack' && (
+          isAdmin() ||
+          (ownsSeat('haily') && isMatchLocked(data.flightId, 'haily')) ||
+          (ownsSeat('ryan') && isMatchLocked(data.flightId, 'ryan'))
+        ));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in both create and update)
+    // ===============================================================
+
+    function isValidInvite(data) {
+      return hasExactFields(data, ['ryanEmail', 'updatedAt']) &&
+        data.ryanEmail is string &&
+        data.ryanEmail.size() >= 3 &&
+        data.ryanEmail.size() <= 320 &&
+        data.ryanEmail.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$') &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidSeat(data, seatId) {
+      return isValidSeatName(seatId) &&
+        hasExactFields(data, ['seat', 'ownerId', 'updatedAt']) &&
+        isValidSeatName(data.seat) &&
+        data.seat == seatId &&
+        isValidUid(data.ownerId) &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidPour(data, docId) {
+      return hasExactFields(data, [
+          'pourId',
+          'seat',
+          'ownerId',
+          'proofRange',
+          'exactProof',
+          'mashbill',
+          'age',
+          'finish',
+          'price',
+          'rating',
+          'hintsUsed',
+          'locked',
+          'updatedAt'
+        ]) &&
+        data.pourId is int &&
+        data.pourId >= 1 &&
+        data.pourId <= 12 &&
+        isValidSeatName(data.seat) &&
+        docId == string(data.pourId) + '_' + data.seat &&
+        isValidUid(data.ownerId) &&
+        data.proofRange is string &&
+        data.proofRange in ['', 'under100', 'exact100', 'over100'] &&
+        data.exactProof is number &&
+        data.exactProof >= 80 &&
+        data.exactProof <= 130 &&
+        data.mashbill is string &&
+        data.mashbill in ['', 'low_rye', 'high_rye', 'rye', 'wheated'] &&
+        data.age is string &&
+        data.age in ['', 'nas', 'young', 'mid', 'ultra'] &&
+        data.finish is string &&
+        data.finish in ['', 'oak', 'charcoal', 'sherry', 'toasted'] &&
+        data.price is string &&
+        data.price in ['', 'under50', '50_75', '80_120', '200plus'] &&
+        data.rating is number &&
+        data.rating >= 1 &&
+        data.rating <= 10 &&
+        data.hintsUsed is int &&
+        data.hintsUsed >= 0 &&
+        data.hintsUsed <= 3 &&
+        data.locked is bool &&
+        (!data.locked || (
+          data.proofRange in ['under100', 'exact100', 'over100'] &&
+          data.mashbill in ['low_rye', 'high_rye', 'rye', 'wheated'] &&
+          data.age in ['nas', 'young', 'mid', 'ultra'] &&
+          data.finish in ['oak', 'charcoal', 'sherry', 'toasted'] &&
+          data.price in ['under50', '50_75', '80_120', '200plus']
+        )) &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidFlight1Picks(picks) {
+      let validKeys = ['1', '2', '3', '4', '5', '6'];
+      let validBottles = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+      return picks is map &&
+        picks.size() == 6 &&
+        picks.keys().hasAll(validKeys) &&
+        picks.keys().hasOnly(validKeys) &&
+        picks['1'] is string && picks['1'] in validBottles &&
+        picks['2'] is string && picks['2'] in validBottles &&
+        picks['3'] is string && picks['3'] in validBottles &&
+        picks['4'] is string && picks['4'] in validBottles &&
+        picks['5'] is string && picks['5'] in validBottles &&
+        picks['6'] is string && picks['6'] in validBottles &&
+        [picks['1'], picks['2'], picks['3'], picks['4'], picks['5'], picks['6']].hasAll(validBottles);
+    }
+
+    function isValidFlight2Picks(picks) {
+      let validKeys = ['7', '8', '9', '10', '11', '12'];
+      let validBottles = ['b7', 'b8', 'b9', 'b10', 'b11', 'b12'];
+      return picks is map &&
+        picks.size() == 6 &&
+        picks.keys().hasAll(validKeys) &&
+        picks.keys().hasOnly(validKeys) &&
+        picks['7'] is string && picks['7'] in validBottles &&
+        picks['8'] is string && picks['8'] in validBottles &&
+        picks['9'] is string && picks['9'] in validBottles &&
+        picks['10'] is string && picks['10'] in validBottles &&
+        picks['11'] is string && picks['11'] in validBottles &&
+        picks['12'] is string && picks['12'] in validBottles &&
+        [picks['7'], picks['8'], picks['9'], picks['10'], picks['11'], picks['12']].hasAll(validBottles);
+    }
+
+    function isValidMatch(data, docId) {
+      return hasExactFields(data, [
+          'flightId',
+          'seat',
+          'ownerId',
+          'picks',
+          'locked',
+          'updatedAt'
+        ]) &&
+        data.flightId is int &&
+        data.flightId in [1, 2] &&
+        isValidSeatName(data.seat) &&
+        docId == 'f' + string(data.flightId) + '_' + data.seat &&
+        isValidUid(data.ownerId) &&
+        ((data.flightId == 1 && isValidFlight1Picks(data.picks)) ||
+         (data.flightId == 2 && isValidFlight2Picks(data.picks))) &&
+        data.locked is bool &&
+        data.locked == true &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    function isValidReveal(data, docId) {
+      return hasExactFields(data, [
+          'kind',
+          'pourId',
+          'flightId',
+          'revealedBy',
+          'updatedAt'
+        ]) &&
+        data.kind is string &&
+        data.kind in ['pour_spec', 'barrel_crack'] &&
+        data.pourId is int &&
+        data.pourId >= 1 &&
+        data.pourId <= 12 &&
+        data.flightId is int &&
+        ((data.flightId == 1 && data.pourId >= 1 && data.pourId <= 6) ||
+         (data.flightId == 2 && data.pourId >= 7 && data.pourId <= 12)) &&
+        ((data.kind == 'pour_spec' && docId == 'p_' + string(data.pourId)) ||
+         (data.kind == 'barrel_crack' && docId == 'b_' + string(data.pourId))) &&
+        isValidUid(data.revealedBy) &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 0. Host-Managed Invite Config (bourbon_config/invite)
+    match /bourbon_config/{configId} {
+      allow get: if isAdmin() || (
+        isAuthenticated() &&
+        configId == 'invite' &&
+        resource != null &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
+        'ryanEmail' in resource.data &&
+        request.auth.token.email.lower() == resource.data.ryanEmail
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        configId == 'invite' &&
+        isValidInvite(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 1. Player Seats (Haily / Ryan) — Zero PII
+    match /bourbon_seats/{seatId} {
+      allow read: if isParticipant() || isInvitedRyan();
+      allow create: if isAuthenticated() &&
+        isValidSeat(request.resource.data, seatId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        canClaimSeat(seatId);
+      allow update: if isDocOwner() &&
+        areImmutableFieldsUnchanged(['seat', 'ownerId']) &&
+        isValidSeat(request.resource.data, seatId);
+      allow delete: if isAdmin();
+    }
+
+    // 2. Blind Pour Spec Guesses & Hint Unlocks
+    match /bourbon_pours/{docId} {
+      allow read: if isParticipant();
+      allow create: if isAuthenticated() &&
+        isValidPour(request.resource.data, docId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        ownsSeat(request.resource.data.seat) &&
+        isPourNotForceRevealed(request.resource.data.pourId);
+      allow update: if isDocOwner() &&
+        'seat' in resource.data &&
+        ownsSeat(resource.data.seat) &&
+        'locked' in resource.data &&
+        resource.data.locked == false &&
+        'hintsUsed' in resource.data &&
+        areImmutableFieldsUnchanged(['ownerId', 'pourId', 'seat']) &&
+        isValidPour(request.resource.data, docId) &&
+        isPourNotForceRevealed(request.resource.data.pourId) &&
+        request.resource.data.hintsUsed >= resource.data.hintsUsed;
+      allow delete: if isAdmin();
+    }
+
+    // 3. 6-Bottle Flight Matching Boards (Immutable once locked)
+    match /bourbon_matches/{docId} {
+      allow read: if isParticipant();
+      allow create: if isAuthenticated() &&
+        isValidMatch(request.resource.data, docId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        ownsSeat(request.resource.data.seat) &&
+        isFlightNotCracked(request.resource.data.flightId);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 4. Spec Force-Reveals & Barrel Cracks (Immutable once created)
+    match /bourbon_reveals/{docId} {
+      allow read: if isParticipant();
+      allow create: if isParticipant() &&
+        isValidReveal(request.resource.data, docId) &&
+        request.resource.data.revealedBy == request.auth.uid &&
+        canCreateReveal(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny All Other Paths
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

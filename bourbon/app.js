@@ -1,25 +1,60 @@
-/* The Rickhouse Blind — Live Sync, Scoring & Hybrid Tasting Flow */
+/* The Rickhouse Blind — Cloud Firestore Live Sync + Google Sign-In
+   2 Flights of 6: Flight I (Pours #1–#6) & Flight II (Pours #7–#12) */
 
 (function () {
   const D = window.RICKHOUSE_DATA;
-  const LOCAL_KEY = "rickhouse_blind_state_v1";
-  const SEAT_KEY = "rickhouse_blind_seat_v1";
+  const SEAT_KEY = "rickhouse_blind_seat_v2";
+
+  // Normalize 127.0.0.1 -> localhost so Firebase Auth popup domains match
+  try {
+    const u = new URL(window.location.href);
+    if (u.hostname === "127.0.0.1") {
+      u.hostname = "localhost";
+      window.location.replace(u.toString());
+      return;
+    }
+  } catch (e) {}
 
   const state = {
     seat: localStorage.getItem(SEAT_KEY) || null, // "haily" | "ryan"
+    user: null,          // Firebase Auth user
+    authReady: false,
+    authPopupBlocked: false,
     flightId: 1,         // 1 | 2
     view: "pour",        // "pour" | "match" | "finale"
     activePourId: 1,     // 1..12
-    targetSlotPourId: null, // For Flight Match tap-to-assign
-    syncMode: "connecting", // "connecting" | "live" | "local"
+    targetSlotPourId: null,
+    syncMode: "signin",  // "signin" | "connecting" | "live" | "error"
     syncError: null,
-    data: { pours: {}, flights: {} },
-    // Local unsaved draft per pour/flight so typing/tapping feels instant
+    data: { inviteEmail: "", seats: {}, pours: {}, flights: {} },
     drafts: {},
-    matchDrafts: { 1: {}, 2: {} }
+    matchDrafts: {}
   };
 
-  let dbApi = null;
+  let fb = null; // { app, auth, db, A, F }
+  let unsubs = [];
+
+  /* ================== STRUCTURED FIRESTORE ERROR HANDLING ================== */
+  function handleFirestoreError(error, operationType, path) {
+    const u = fb && fb.auth ? fb.auth.currentUser : null;
+    const errInfo = {
+      error: error instanceof Error ? error.message : String(error),
+      operationType,
+      path: path || null,
+      authInfo: {
+        userId: u ? u.uid : null,
+        email: u ? u.email : null,
+        emailVerified: u ? u.emailVerified : null,
+        isAnonymous: u ? u.isAnonymous : null,
+        tenantId: u ? u.tenantId : null,
+        providerInfo: u && u.providerData
+          ? u.providerData.map(p => ({ providerId: p.providerId, email: p.email }))
+          : []
+      }
+    };
+    console.error("Firestore Error:", JSON.stringify(errInfo));
+    return errInfo;
+  }
 
   /* ================== HELPERS ================== */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => (
@@ -211,135 +246,335 @@
     return breakdown;
   }
 
-  /* ================== STORAGE LAYER (FIREBASE RTDB + LOCAL FALLBACK) ================== */
-  function loadLocalData() {
-    try {
-      const raw = localStorage.getItem(LOCAL_KEY);
-      return raw ? JSON.parse(raw) : { pours: {}, flights: {} };
-    } catch (e) {
-      return { pours: {}, flights: {} };
+  /* ================== FIREBASE AUTH + CLOUD FIRESTORE SYNC ================== */
+  let dataUnsubs = [];
+  const ADMIN_EMAIL = "haily.b.meyer@gmail.com";
+
+  function isHostAdmin() {
+    return Boolean(state.user && state.user.email === ADMIN_EMAIL && state.user.emailVerified);
+  }
+
+  function isCurrentUserParticipant() {
+    if (!state.user) return false;
+    if (isHostAdmin()) return true;
+    const uid = state.user.uid;
+    return Boolean(
+      (state.data.seats.haily && state.data.seats.haily.ownerId === uid) ||
+      (state.data.seats.ryan && state.data.seats.ryan.ownerId === uid)
+    );
+  }
+
+  function detachDataListeners() {
+    dataUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
+    dataUnsubs = [];
+  }
+
+  function detachListeners() {
+    detachDataListeners();
+    unsubs.forEach(fn => { try { fn(); } catch (e) {} });
+    unsubs = [];
+  }
+
+  function attachGameListenersIfParticipant() {
+    if (!fb || !fb.auth.currentUser) return;
+    if (!isCurrentUserParticipant()) {
+      detachDataListeners();
+      return;
     }
-  }
+    if (dataUnsubs.length > 0) return; // Already attached
 
-  function saveLocalData(d) {
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (e) {}
-  }
+    const { db, F } = fb;
+    const onErr = path => err => {
+      const info = handleFirestoreError(err, "list", path);
+      state.syncMode = "error";
+      state.syncError = `Sync error on ${path}: ${info.error}`;
+      render();
+    };
 
-  function deepSet(obj, path, value) {
-    const parts = path.split("/").filter(Boolean);
-    let cur = obj;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!cur[parts[i]] || typeof cur[parts[i]] !== "object") cur[parts[i]] = {};
-      cur = cur[parts[i]];
-    }
-    if (value === null) delete cur[parts[parts.length - 1]];
-    else cur[parts[parts.length - 1]] = value;
-  }
+    // 2. Pours
+    dataUnsubs.push(F.onSnapshot(F.collection(db, "bourbon_pours"), snap => {
+      const nextPours = {};
+      Object.keys(state.data.pours).forEach(pid => {
+        if (state.data.pours[pid]?.revealed) {
+          nextPours[pid] = { revealed: true };
+        }
+      });
+      snap.forEach(d => {
+        const val = d.data();
+        const pid = String(val.pourId);
+        if (!nextPours[pid]) nextPours[pid] = {};
+        nextPours[pid][val.seat] = val;
+      });
+      state.data.pours = nextPours;
+      state.syncMode = "live";
+      state.syncError = null;
+      render();
+    }, onErr("bourbon_pours")));
 
-  async function initStore() {
-    // Load local snapshot first for instant paint
-    state.data = loadLocalData();
-    render();
+    // 3. Flight Matches
+    dataUnsubs.push(F.onSnapshot(F.collection(db, "bourbon_matches"), snap => {
+      const nextFlights = {
+        "1": {
+          matches: {},
+          revealedPours: (state.data.flights["1"] && state.data.flights["1"].revealedPours) || {},
+          revealedAll: Boolean(state.data.flights["1"] && state.data.flights["1"].revealedAll)
+        },
+        "2": {
+          matches: {},
+          revealedPours: (state.data.flights["2"] && state.data.flights["2"].revealedPours) || {},
+          revealedAll: Boolean(state.data.flights["2"] && state.data.flights["2"].revealedAll)
+        }
+      };
+      snap.forEach(d => {
+        const val = d.data();
+        const fid = String(val.flightId);
+        if (nextFlights[fid]) {
+          nextFlights[fid].matches[val.seat] = val;
+        }
+      });
+      state.data.flights = nextFlights;
+      state.syncMode = "live";
+      state.syncError = null;
+      render();
+    }, onErr("bourbon_matches")));
 
-    try {
-      const V = "10.12.2";
-      const base = `https://www.gstatic.com/firebasejs/${V}/`;
-      const { initializeApp } = await import(base + "firebase-app.js");
-      const R = await import(base + "firebase-database.js");
-      const app = initializeApp(D.FIREBASE_CONFIG, "rickhouse-blind");
-      const db = R.getDatabase(app);
-      const rootRef = R.ref(db, D.SESSION_PATH);
+    // 4. Reveals (spec force-reveals + barrel cracks)
+    dataUnsubs.push(F.onSnapshot(F.collection(db, "bourbon_reveals"), snap => {
+      Object.keys(state.data.pours).forEach(pid => {
+        if (state.data.pours[pid]) state.data.pours[pid].revealed = false;
+      });
+      ["1", "2"].forEach(fid => {
+        if (!state.data.flights[fid]) state.data.flights[fid] = { matches: {}, revealedPours: {}, revealedAll: false };
+        state.data.flights[fid].revealedPours = {};
+        state.data.flights[fid].revealedAll = false;
+      });
 
-      R.onValue(R.ref(db, ".info/connected"), snap => {
-        if (state.syncMode !== "local") {
-          state.syncMode = snap.val() === true ? "live" : "connecting";
-          render();
+      snap.forEach(d => {
+        const val = d.data();
+        const pid = String(val.pourId);
+        const fid = String(val.flightId);
+        if (val.kind === "pour_spec") {
+          if (!state.data.pours[pid]) state.data.pours[pid] = {};
+          state.data.pours[pid].revealed = true;
+        } else if (val.kind === "barrel_crack") {
+          if (!state.data.flights[fid]) state.data.flights[fid] = { matches: {}, revealedPours: {}, revealedAll: false };
+          state.data.flights[fid].revealedPours[pid] = true;
         }
       });
 
-      R.onValue(
-        rootRef,
-        snap => {
-          const val = snap.val() || { pours: {}, flights: {} };
-          state.data = {
-            pours: val.pours || {},
-            flights: val.flights || {}
-          };
-          saveLocalData(state.data);
-          state.syncMode = "live";
-          state.syncError = null;
-          render();
-        },
-        err => {
-          console.warn("Firebase RTDB read error, using local fallback:", err);
-          state.syncMode = "local";
-          state.syncError = (err && /permission/i.test(err.message || err.code || ""))
-            ? "Firebase database rules need the /bourbon rule published for two-phone sync. Running in local mode on this device for now."
-            : "Offline — changes saved locally on this device.";
-          render();
-        }
-      );
+      D.FLIGHTS.forEach(f => {
+        const fid = String(f.id);
+        const rp = state.data.flights[fid]?.revealedPours || {};
+        state.data.flights[fid].revealedAll = f.pourIds.every(pid => Boolean(rp[String(pid)]));
+      });
 
-      dbApi = {
-        async writePath(relPath, val) {
-          deepSet(state.data, relPath, val);
-          saveLocalData(state.data);
-          render();
-          if (state.syncMode === "local") return;
-          try {
-            await R.set(R.ref(db, `${D.SESSION_PATH}/${relPath}`), val);
-          } catch (e) {
-            console.warn("Firebase write error:", e);
-            state.syncMode = "local";
-            state.syncError = "Firebase rules blocked write — saved locally on this device.";
-            render();
-          }
-        },
-        async resetAll() {
-          state.data = { pours: {}, flights: {} };
-          state.drafts = {};
-          state.matchDrafts = {};
-          saveLocalData(state.data);
-          render();
-          if (state.syncMode !== "local") {
-            try { await R.set(rootRef, null); } catch (e) {}
-          }
+      state.syncMode = "live";
+      state.syncError = null;
+      render();
+    }, onErr("bourbon_reveals")));
+  }
+
+  function attachFirestoreListeners() {
+    detachListeners();
+    if (!fb || !fb.auth.currentUser) return;
+    const { db, F } = fb;
+    state.syncMode = "connecting";
+    state.syncError = null;
+    render();
+
+    // 0. Host invite config (bourbon_config/invite)
+    unsubs.push(F.onSnapshot(F.doc(db, "bourbon_config", "invite"), snap => {
+      state.data.inviteEmail = snap.exists() ? String(snap.data().ryanEmail || "") : "";
+      render();
+    }, () => {
+      // Non-invited users cannot read bourbon_config/invite; handled cleanly below
+    }));
+
+    // 1. Seats (only readable by Haily/admin or invited Ryan; auto-attach game collections once seated/admin)
+    unsubs.push(F.onSnapshot(F.collection(db, "bourbon_seats"), snap => {
+      const seats = {};
+      snap.forEach(d => { seats[d.id] = d.data(); });
+      state.data.seats = seats;
+
+      const uid = fb.auth.currentUser && fb.auth.currentUser.uid;
+      if (uid) {
+        if (seats.haily && seats.haily.ownerId === uid) {
+          state.seat = "haily";
+          localStorage.setItem(SEAT_KEY, "haily");
+        } else if (seats.ryan && seats.ryan.ownerId === uid) {
+          state.seat = "ryan";
+          localStorage.setItem(SEAT_KEY, "ryan");
         }
-      };
-    } catch (e) {
-      console.warn("Firebase init failed, using local fallback:", e);
-      state.syncMode = "local";
-      state.syncError = "Running in offline local mode.";
-      dbApi = {
-        async writePath(relPath, val) {
-          deepSet(state.data, relPath, val);
-          saveLocalData(state.data);
-          render();
-        },
-        async resetAll() {
-          state.data = { pours: {}, flights: {} };
-          state.drafts = {};
-          state.matchDrafts = {};
-          saveLocalData(state.data);
-          render();
-        }
-      };
+      }
+
+      attachGameListenersIfParticipant();
+      state.syncMode = "live";
+      state.syncError = null;
+      render();
+    }, err => {
+      handleFirestoreError(err, "list", "bourbon_seats");
+      state.syncMode = "error";
+      state.syncError = isHostAdmin()
+        ? "Sync error loading seats. Try refreshing."
+        : "Waiting for Haily to enter your Google email in the Host Invite bar so you can join Ryan's seat!";
+      render();
+    }));
+  }
+
+  async function saveRyanInvite(rawEmail) {
+    const email = String(rawEmail || "").trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      state.syncError = "Enter a valid Gmail / Google account email for Ryan.";
+      render();
+      return;
+    }
+    const user = await ensureSignedIn();
+    if (!user || !fb || !isHostAdmin()) return;
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_config", "invite"), {
+        ryanEmail: email,
+        updatedAt: Math.floor(Date.now())
+      });
+      state.data.inviteEmail = email;
+      state.syncError = null;
+      render();
+    } catch (err) {
+      const info = handleFirestoreError(err, "write", "bourbon_config/invite");
+      state.syncError = `Could not save invite: ${info.error}`;
       render();
     }
   }
 
-  /* ================== ACTIONS ================== */
-  function selectSeat(playerId) {
+  async function ensureSignedIn() {
+    if (!fb) return null;
+    if (fb.auth.currentUser) return fb.auth.currentUser;
+    try {
+      state.authPopupBlocked = false;
+      const provider = new fb.A.GoogleAuthProvider();
+      const res = await fb.A.signInWithPopup(fb.auth, provider);
+      state.user = res.user;
+      return res.user;
+    } catch (err) {
+      const code = (err && err.code) || "";
+      console.warn("Google Sign-In error:", code, err);
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request" ||
+        code === "auth/unauthorized-domain"
+      ) {
+        state.authPopupBlocked = true;
+      }
+      state.syncError = code === "auth/unauthorized-domain"
+        ? "Sign-in domain is still propagating (~60s). Please reload and tap Sign in with Google again."
+        : "Sign in with Google to save & sync your picks between Haily and Ryan's phones.";
+      render();
+      return null;
+    }
+  }
+
+  async function initFirebase() {
+    render();
+    try {
+      const V = "10.12.2";
+      const base = `https://www.gstatic.com/firebasejs/${V}/`;
+      const { initializeApp } = await import(base + "firebase-app.js");
+      const A = await import(base + "firebase-auth.js");
+      const F = await import(base + "firebase-firestore.js");
+
+      const app = initializeApp(D.FIREBASE_CONFIG, "rickhouse-blind-fs");
+      const auth = A.getAuth(app);
+      const db = F.getFirestore(app);
+      fb = { app, auth, db, A, F };
+
+      A.onAuthStateChanged(auth, user => {
+        state.authReady = true;
+        state.user = user || null;
+        if (user) {
+          state.authPopupBlocked = false;
+          attachFirestoreListeners();
+        } else {
+          detachListeners();
+          state.syncMode = "signin";
+          state.data = { inviteEmail: "", seats: {}, pours: {}, flights: {} };
+          render();
+        }
+      });
+    } catch (err) {
+      console.error("Firebase init failed:", err);
+      state.authReady = true;
+      state.syncMode = "error";
+      state.syncError = "Could not connect to cloud sync. Check your internet connection and reload.";
+      render();
+    }
+  }
+
+  /* ================== FIRESTORE WRITES ================== */
+  async function ensureSeatClaimed(playerId) {
+    const user = await ensureSignedIn();
+    if (!user || !fb) return null;
+
+    const seatDoc = state.data.seats[playerId];
+    if (seatDoc && seatDoc.ownerId === user.uid) {
+      attachGameListenersIfParticipant();
+      return user;
+    }
+    if (seatDoc && seatDoc.ownerId !== user.uid) {
+      state.syncError = `${D.PLAYERS[playerId].name}'s seat is already claimed by another Google account.`;
+      render();
+      return null;
+    }
+    if (playerId === "haily" && !isHostAdmin()) {
+      state.syncError = "Haily's seat is reserved for Haily's Google account. Tap Ryan's seat to join!";
+      render();
+      return null;
+    }
+    const opp = otherPlayer(playerId);
+    const oppDoc = state.data.seats[opp];
+    if (oppDoc && oppDoc.ownerId === user.uid) {
+      state.syncError = `You're already seated as ${D.PLAYERS[opp].name} on this Google account.`;
+      render();
+      return null;
+    }
+
+    const path = `bourbon_seats/${playerId}`;
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_seats", playerId), {
+        seat: playerId,
+        ownerId: user.uid,
+        updatedAt: Math.floor(Date.now())
+      });
+      state.data.seats[playerId] = { seat: playerId, ownerId: user.uid };
+      attachGameListenersIfParticipant();
+      return user;
+    } catch (err) {
+      const info = handleFirestoreError(err, "write", path);
+      state.syncError = playerId === "ryan"
+        ? "Ask Haily to enter your Google email in his Host Invite box first, then tap Ryan again!"
+        : `Could not claim ${D.PLAYERS[playerId].name}'s seat: ${info.error}`;
+      render();
+      return null;
+    }
+  }
+
+  async function selectSeat(playerId) {
+    const seatDoc = state.data.seats[playerId];
+    if (state.user && seatDoc && seatDoc.ownerId !== state.user.uid) {
+      state.syncError = `${D.PLAYERS[playerId].name}'s seat is already claimed by another account.`;
+      render();
+      return;
+    }
     state.seat = playerId;
     localStorage.setItem(SEAT_KEY, playerId);
+    state.syncError = null;
     render();
+    await ensureSeatClaimed(playerId);
   }
 
   function switchFlight(flightId) {
     state.flightId = flightId;
     const f = D.FLIGHTS.find(x => x.id === flightId);
     state.view = "pour";
-    // Jump to first unrevealed pour in this flight, or first pour
     const nextUnrevealed = f.pourIds.find(pid => !isPourRevealed(pid));
     state.activePourId = nextUnrevealed || f.pourIds[0];
     state.targetSlotPourId = null;
@@ -377,25 +612,56 @@
   }
 
   async function unlockNextHint(pourId) {
-    if (!state.seat || !dbApi) return;
+    if (!state.seat) return;
+    const user = await ensureSeatClaimed(state.seat);
+    if (!user || !fb) return;
+
     const current = getUnlockedHintCount(pourId, state.seat);
     const pour = D.POURS_BY_ID[pourId];
     if (current >= pour.hints.length) return;
     const nextCount = current + 1;
+
+    const docId = `${pourId}_${state.seat}`;
     const existing = getPourState(pourId)[state.seat] || {};
-    await dbApi.writePath(`pours/${pourId}/${state.seat}`, {
-      ...existing,
+    const d = getDraft(pourId);
+    const payload = {
+      pourId: Number(pourId),
+      seat: state.seat,
+      ownerId: user.uid,
+      proofRange: existing.proofRange || d.proofRange || "",
+      exactProof: Number(existing.exactProof != null ? existing.exactProof : d.exactProof),
+      mashbill: existing.mashbill || d.mashbill || "",
+      age: existing.age || d.age || "",
+      finish: existing.finish || d.finish || "",
+      price: existing.price || d.price || "",
+      rating: Number(existing.rating != null ? existing.rating : d.rating),
       hintsUsed: nextCount,
-      updatedAt: Date.now()
-    });
+      locked: Boolean(existing.locked),
+      updatedAt: Math.floor(Date.now())
+    };
+
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_pours", docId), payload);
+    } catch (err) {
+      const info = handleFirestoreError(err, "write", `bourbon_pours/${docId}`);
+      state.syncError = `Could not unlock hint: ${info.error}`;
+      render();
+    }
   }
 
   async function lockInPour(pourId) {
-    if (!state.seat || !dbApi) return;
+    if (!state.seat) return;
     const d = getDraft(pourId);
     if (!d.proofRange || !d.mashbill || !d.age || !d.finish || !d.price) return;
+    const user = await ensureSeatClaimed(state.seat);
+    if (!user || !fb) return;
+
     const hintsUsed = getUnlockedHintCount(pourId, state.seat);
+    const docId = `${pourId}_${state.seat}`;
     const payload = {
+      pourId: Number(pourId),
+      seat: state.seat,
+      ownerId: user.uid,
       proofRange: d.proofRange,
       exactProof: Number(d.exactProof),
       mashbill: d.mashbill,
@@ -405,20 +671,36 @@
       rating: Number(d.rating),
       hintsUsed,
       locked: true,
-      updatedAt: Date.now()
+      updatedAt: Math.floor(Date.now())
     };
-    await dbApi.writePath(`pours/${pourId}/${state.seat}`, payload);
 
-    // If both players are now locked, auto-reveal specs (never bottle name!)
-    const ps = getPourState(pourId);
-    if (ps.haily && ps.haily.locked && ps.ryan && ps.ryan.locked) {
-      await dbApi.writePath(`pours/${pourId}/revealed`, true);
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_pours", docId), payload);
+    } catch (err) {
+      const info = handleFirestoreError(err, "write", `bourbon_pours/${docId}`);
+      state.syncError = `Could not save Pour #${pourId}: ${info.error}`;
+      render();
     }
   }
 
   async function forceRevealPour(pourId) {
-    if (!dbApi) return;
-    await dbApi.writePath(`pours/${pourId}/revealed`, true);
+    const user = await ensureSignedIn();
+    if (!user || !fb) return;
+    const pour = D.POURS_BY_ID[pourId];
+    const docId = `p_${pourId}`;
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_reveals", docId), {
+        kind: "pour_spec",
+        pourId: Number(pourId),
+        flightId: Number(pour.flight),
+        revealedBy: user.uid,
+        updatedAt: Math.floor(Date.now())
+      });
+    } catch (err) {
+      const info = handleFirestoreError(err, "create", `bourbon_reveals/${docId}`);
+      state.syncError = `Could not reveal Pour #${pourId}: ${info.error}`;
+      render();
+    }
   }
 
   function assignBottleToTarget(flightId, bottleId) {
@@ -427,7 +709,6 @@
     const targetPid = state.targetSlotPourId || f.pourIds[0];
     const targetKey = String(targetPid);
 
-    // If bottle is already assigned to another pour, swap them cleanly
     const existingPidKey = Object.keys(md).find(k => md[k] === bottleId);
     const prevBottleOnTarget = md[targetKey] || null;
     if (existingPidKey && existingPidKey !== targetKey) {
@@ -437,37 +718,88 @@
     md[targetKey] = bottleId;
     state.matchDrafts[`${state.seat || "none"}:${flightId}`] = md;
 
-    // Auto-advance to next unassigned pour slot
     const nextEmpty = f.pourIds.find(pid => !md[String(pid)]);
     if (nextEmpty) state.targetSlotPourId = nextEmpty;
     render();
   }
 
   async function lockInFlightMatch(flightId) {
-    if (!state.seat || !dbApi) return;
+    if (!state.seat) return;
     const f = D.FLIGHTS.find(x => x.id === flightId);
     const md = getMatchDraft(flightId);
     if (f.pourIds.some(pid => !md[String(pid)])) return;
+    const user = await ensureSeatClaimed(state.seat);
+    if (!user || !fb) return;
 
-    await dbApi.writePath(`flights/${flightId}/matches/${state.seat}`, {
-      picks: { ...md },
-      locked: true,
-      updatedAt: Date.now()
-    });
+    const docId = `f${flightId}_${state.seat}`;
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_matches", docId), {
+        flightId: Number(flightId),
+        seat: state.seat,
+        ownerId: user.uid,
+        picks: { ...md },
+        locked: true,
+        updatedAt: Math.floor(Date.now())
+      });
+    } catch (err) {
+      const info = handleFirestoreError(err, "write", `bourbon_matches/${docId}`);
+      state.syncError = `Could not save Flight ${f.roman} board: ${info.error}`;
+      render();
+    }
   }
 
   async function crackBarrel(flightId, pourId) {
-    if (!dbApi) return;
-    await dbApi.writePath(`flights/${flightId}/revealedPours/${pourId}`, true);
+    const user = await ensureSignedIn();
+    if (!user || !fb) return;
+    const docId = `b_${pourId}`;
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_reveals", docId), {
+        kind: "barrel_crack",
+        pourId: Number(pourId),
+        flightId: Number(flightId),
+        revealedBy: user.uid,
+        updatedAt: Math.floor(Date.now())
+      });
+    } catch (err) {
+      const info = handleFirestoreError(err, "create", `bourbon_reveals/${docId}`);
+      state.syncError = `Could not crack barrel #${pourId}: ${info.error}`;
+      render();
+    }
   }
 
   async function crackAllBarrels(flightId) {
-    if (!dbApi) return;
+    const user = await ensureSignedIn();
+    if (!user || !fb) return;
     const f = D.FLIGHTS.find(x => x.id === flightId);
-    const map = {};
-    f.pourIds.forEach(pid => { map[String(pid)] = true; });
-    await dbApi.writePath(`flights/${flightId}/revealedPours`, map);
-    await dbApi.writePath(`flights/${flightId}/revealedAll`, true);
+    for (const pid of f.pourIds) {
+      if (!isBottleCracked(flightId, pid)) {
+        await crackBarrel(flightId, pid);
+      }
+    }
+  }
+
+  async function resetTasting() {
+    const user = await ensureSignedIn();
+    if (!user || !fb) return;
+    if (!isHostAdmin()) {
+      state.syncError = "Only the host (Haily) can reset the tasting session.";
+      render();
+      return;
+    }
+    const cols = ["bourbon_pours", "bourbon_matches", "bourbon_reveals", "bourbon_seats"];
+    for (const col of cols) {
+      try {
+        const snap = await fb.F.getDocs(fb.F.collection(fb.db, col));
+        for (const d of snap.docs) {
+          await fb.F.deleteDoc(d.ref);
+        }
+      } catch (err) {
+        handleFirestoreError(err, "delete", col);
+      }
+    }
+    state.drafts = {};
+    state.matchDrafts = {};
+    render();
   }
 
   /* ================== SVG HELPERS ================== */
@@ -493,7 +825,6 @@
         <line x1="90" y1="15" x2="90" y2="165" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
         <line x1="117" y1="20" x2="117" y2="160" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
         <line x1="144" y1="36" x2="144" y2="144" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
-        <!-- Brass rivets -->
         <circle cx="90" cy="10" r="3.5" fill="url(#goldG)"/>
         <circle cx="90" cy="170" r="3.5" fill="url(#goldG)"/>
         <circle cx="10" cy="90" r="3.5" fill="url(#goldG)"/>
@@ -502,7 +833,6 @@
         <circle cx="147" cy="33" r="3.5" fill="url(#goldG)"/>
         <circle cx="33" cy="147" r="3.5" fill="url(#goldG)"/>
         <circle cx="147" cy="147" r="3.5" fill="url(#goldG)"/>
-        <!-- Crossed Glencairn glasses -->
         <g transform="translate(90 92)">
           <g transform="rotate(-18) translate(-16 0)">
             <path d="M-9,-28 L9,-28 C12,-14 15,-4 12,8 C10,15 5,18 4,22 L4,28 L10,32 L-10,32 L-4,28 L-4,22 C-5,18 -10,15 -12,8 C-15,-4 -12,-14 -9,-28 Z" fill="rgba(255,240,210,0.14)" stroke="url(#goldG)" stroke-width="2.2"/>
@@ -564,20 +894,33 @@
     const hTot = computeTotals("haily");
     const rTot = computeTotals("ryan");
     const revealedCount = D.POURS.filter(p => isPourRevealed(p.id)).length;
-    const syncLabel = state.syncMode === "live"
-      ? "Live Sync"
-      : state.syncMode === "local"
-        ? "Local Mode"
-        : "Connecting…";
-    const syncClass = state.syncMode === "live" ? "live" : state.syncMode === "local" ? "offline" : "";
+    const isSignedIn = Boolean(state.user);
+    const syncLabel = !isSignedIn
+      ? "Sign In to Sync"
+      : state.syncMode === "live"
+        ? "Live Sync"
+        : state.syncMode === "error"
+          ? "Sync Error"
+          : "Connecting…";
+    const syncClass = isSignedIn && state.syncMode === "live"
+      ? "live"
+      : state.syncMode === "error"
+        ? "offline"
+        : "";
+
+    const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
     return `
       <header class="top-banner">
         <img class="top-banner-img" src="images/rickhouse-hero.jpg" alt="Haily and Ryan in the Rickhouse">
         <div class="top-banner-content">
           <div class="top-bar-row">
-            <span class="sync-pill"><span class="sync-dot ${syncClass}"></span>${syncLabel}</span>
-            <button class="icon-btn" data-action="switch-seat">Switch Seat (${state.seat ? D.PLAYERS[state.seat].name : "Pick"})</button>
+            ${isSignedIn ? `
+              <span class="sync-pill"><span class="sync-dot ${syncClass}"></span>${syncLabel}</span>
+            ` : `
+              <button class="icon-btn" data-action="google-signin" style="border-color:var(--amber);color:var(--amber);">Sign in with Google</button>
+            `}
+            <button class="icon-btn" data-action="switch-seat">Seat: ${state.seat ? D.PLAYERS[state.seat].name : "Pick"}</button>
           </div>
           <div class="banner-titles">
             <h1>The Rickhouse Blind</h1>
@@ -612,6 +955,35 @@
           </div>
         </div>
       </div>
+
+      ${!isSignedIn && state.authReady ? `
+        <div class="notice-banner">
+          <span>Sign in with Google so your phone and ${state.seat ? D.PLAYERS[otherPlayer(state.seat)].name + "'s" : "your buddy's"} phone sync live across Flights I &amp; II.</span>
+          <button class="icon-btn" data-action="google-signin" style="white-space:nowrap;border-color:var(--amber);color:var(--amber);">Sign in with Google</button>
+        </div>
+      ` : ""}
+
+      ${(state.authPopupBlocked || inIframe) && !isSignedIn ? `
+        <div class="notice-banner">
+          <span>Popup blocked? Open directly in your browser to sign in.</span>
+          <a class="icon-btn" href="${esc(window.location.href)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;white-space:nowrap;">Open in Browser to Sign In</a>
+        </div>
+      ` : ""}
+
+      ${isHostAdmin() && !state.data.seats.ryan ? `
+        <div class="notice-banner" style="flex-wrap:wrap;gap:8px;">
+          <span style="flex:1 1 100%;font-weight:600;">
+            ${state.data.inviteEmail
+              ? `Ryan's seat unlocked for <b>${esc(state.data.inviteEmail)}</b> (waiting for Ryan to sign in)`
+              : "Invite Ryan: enter his Google email to unlock his seat"}
+          </span>
+          <input id="ryanEmailInput" type="email" placeholder="ryan@gmail.com" value="${esc(state.data.inviteEmail)}"
+            style="flex:1;min-width:170px;background:#150e09;border:1px solid var(--oak-border-hi);border-radius:8px;padding:7px 10px;color:var(--cream);font-size:13px;">
+          <button class="icon-btn" data-action="save-invite" style="border-color:var(--amber);color:var(--amber);padding:7px 12px;">
+            ${state.data.inviteEmail ? "Update" : "Unlock Seat"}
+          </button>
+        </div>
+      ` : ""}
 
       ${state.syncError ? `<div class="notice-banner error"><span>${esc(state.syncError)}</span></div>` : ""}
     `;
@@ -733,7 +1105,6 @@
             </div>
           </div>
         ` : `
-          <!-- POINT-TAX HINTS -->
           <div class="hints-panel">
             <div class="hints-head">
               <strong>Need a Rickhouse Clue?</strong>
@@ -752,7 +1123,6 @@
             ` : `<div style="font-size:11.5px;color:var(--muted);text-align:center;">All 3 clues unlocked for Pour #${pour.id}</div>`}
           </div>
 
-          <!-- 1. PROOF -->
           <div class="field-block">
             <div class="field-label">
               <strong>1. Proof</strong>
@@ -775,7 +1145,6 @@
             </div>
           </div>
 
-          <!-- 2. MASH BILL -->
           <div class="field-block">
             <div class="field-label">
               <strong>2. Mash Bill / Style</strong>
@@ -790,7 +1159,6 @@
             </div>
           </div>
 
-          <!-- 3. AGE -->
           <div class="field-block">
             <div class="field-label">
               <strong>3. Age Statement</strong>
@@ -805,7 +1173,6 @@
             </div>
           </div>
 
-          <!-- 4. FINISH -->
           <div class="field-block">
             <div class="field-label">
               <strong>4. Finish / Process</strong>
@@ -820,7 +1187,6 @@
             </div>
           </div>
 
-          <!-- 5. PRICE TIER -->
           <div class="field-block">
             <div class="field-label">
               <strong>5. Retail Price Tier</strong>
@@ -835,7 +1201,6 @@
             </div>
           </div>
 
-          <!-- QUICK PERSONAL RATING -->
           <div class="field-block">
             <div class="field-label">
               <strong>Your Pour Rating</strong>
@@ -1236,7 +1601,7 @@
               ${hFlightTot.total === rFlightTot.total
                 ? `Dead heat after Flight I (${hFlightTot.total} – ${rFlightTot.total})!`
                 : `${hFlightTot.total > rFlightTot.total ? "Haily" : "Ryan"} leads Flight I, ${Math.max(hFlightTot.total, rFlightTot.total)} – ${Math.min(hFlightTot.total, rFlightTot.total)}!`}
-              Your scores stay synced in the cloud whenever you're ready to reconvene for <b>Flight II (Pours #7–#12)</b>.
+              Your scores stay saved automatically until you're ready for <b>Flight II (Pours #7–#12)</b>.
             </p>
             <div class="btn-row">
               <button class="primary-btn" data-action="flight" data-flight="2">Preview Flight II →</button>
@@ -1265,7 +1630,6 @@
     const crackedPours = D.POURS.filter(p => isBottleCracked(p.flight, p.id));
     const winnerId = hTot.total > rTot.total ? "haily" : rTot.total > hTot.total ? "ryan" : null;
 
-    // Ratings leaderboard (only cracked bottles so we never spoil Flight II!)
     const ranked = crackedPours.map(p => {
       const ps = getPourState(p.id);
       const hr = ps.haily?.rating != null ? Number(ps.haily.rating) : null;
@@ -1281,7 +1645,6 @@
     const bigDisagree = [...ranked].filter(x => x.hr != null && x.rr != null).sort((a, b) => b.diff - a.diff)[0];
     const bestValue = [...ranked].filter(x => x.avg > 0 && x.pour.retailPrice <= 50).sort((a, b) => b.avg - a.avg)[0];
 
-    // Proof Hound: average rating on pours > 100 proof
     const hiProofAvg = pid => {
       const vals = crackedPours
         .filter(p => p.proof > 100)
@@ -1394,7 +1757,10 @@
         ${mainView}
         <footer class="footer-bar">
           <span>The Rickhouse Blind · 2 Flights of 6</span>
-          <button class="danger-link" data-action="reset-tasting">Reset Tasting</button>
+          <div style="display:flex;gap:12px;align-items:center;">
+            ${state.user ? `<button class="danger-link" style="color:var(--muted);" data-action="sign-out">Sign Out</button>` : ""}
+            <button class="danger-link" data-action="reset-tasting">Reset Tasting</button>
+          </div>
         </footer>
       </div>
     `;
@@ -1407,7 +1773,14 @@
     const action = el.dataset.action;
 
     if (action === "seat") {
-      selectSeat(el.dataset.player);
+      await selectSeat(el.dataset.player);
+    } else if (action === "save-invite") {
+      const inp = document.getElementById("ryanEmailInput");
+      await saveRyanInvite(inp ? inp.value : "");
+    } else if (action === "google-signin") {
+      await ensureSignedIn();
+    } else if (action === "sign-out") {
+      if (fb) await fb.A.signOut(fb.auth);
     } else if (action === "switch-seat") {
       state.seat = null;
       render();
@@ -1441,8 +1814,8 @@
     } else if (action === "crack-all") {
       await crackAllBarrels(Number(el.dataset.flight));
     } else if (action === "reset-tasting") {
-      if (confirm("Start a brand-new tasting and erase all saved Flight I & II scores for both Haily and Ryan?")) {
-        if (dbApi) await dbApi.resetAll();
+      if (confirm("Start a brand-new tasting and erase saved Flight I & II scores?")) {
+        await resetTasting();
       }
     }
   });
@@ -1464,5 +1837,5 @@
     }
   });
 
-  initStore();
+  initFirebase();
 })();

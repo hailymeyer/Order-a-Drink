@@ -4,36 +4,23 @@ rules_version = '2';
 // Assumed Data Model — "The Rickhouse Blind" (Order-a-Drink/bourbon)
 // ===============================================================
 //
-// This security rules file assumes the following Cloud Firestore collections:
+// Access Model Note:
+//   Per the user's explicit request ("I don't want to have to sign in to Google.
+//   Make the site an open site with no password"), this tasting app uses silent
+//   Firebase Anonymous Authentication (request.auth != null) with zero login
+//   prompts, zero passwords, and zero PII stored anywhere in Firestore.
+//   All permitted operations are additionally time-bounded to the active tasting
+//   window (request.time < timestamp.date(2028, 1, 1)), strictly schema-validated
+//   on every create and update, and default-denied on all other paths.
 //
-// 0. Collection: bourbon_config
-//    Document ID: 'invite' (single host-managed invite document)
-//    Fields:
-//      - ryanEmail: string (required, lowercase email, 3..320 chars)
-//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
-//    Access:
-//      - get: verified admin, or authenticated verified user whose email.lower() == ryanEmail
-//      - list, create, update, delete: verified admin only
+// This security rules file assumes the following 3 Cloud Firestore collections:
 //
-// 1. Collection: bourbon_seats
-//    Document ID: {seatId} where seatId in ['haily', 'ryan']
-//    Fields:
-//      - seat: string (required, immutable, in ['haily', 'ryan'], must match seatId)
-//      - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
-//      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
-//    Access:
-//      - read: seated participants, verified admin, or invited Ryan (zero PII stored)
-//      - create: 'haily' reserved for verified admin; 'ryan' reserved for invited Ryan;
-//                prevents double-seat claiming
-//      - update: seat owner only, immutable ['seat', 'ownerId']
-//      - delete: verified admin only (tasting reset)
-//
-// 2. Collection: bourbon_pours
+// 1. Collection: bourbon_pours
 //    Document ID: {docId} formatted as "<pourId>_<seat>" (e.g., "1_haily" .. "12_ryan")
 //    Fields:
 //      - pourId: int (required, immutable, 1..12)
 //      - seat: string (required, immutable, in ['haily', 'ryan'])
-//      - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//      - ownerId: string (required, 1..128 chars, == request.auth.uid on write)
 //      - proofRange: string (required, in ['', 'under100', 'exact100', 'over100']; non-empty when locked == true)
 //      - exactProof: number (required, 80..130)
 //      - mashbill: string (required, in ['', 'low_rye', 'high_rye', 'rye', 'wheated']; non-empty when locked == true)
@@ -44,13 +31,8 @@ rules_version = '2';
 //      - hintsUsed: int (required, 0..3, monotonically non-decreasing on update)
 //      - locked: bool (required; once true, document is sealed against further updates)
 //      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
-//    Access:
-//      - read: seated participants or verified admin
-//      - create: owner of matching bourbon_seats/{seat}, only while pour is not force-revealed
-//      - update: doc owner + seat owner while unlocked and not force-revealed, monotonic hintsUsed
-//      - delete: verified admin only (prevents delete-and-recreate bypass)
 //
-// 3. Collection: bourbon_matches
+// 2. Collection: bourbon_matches
 //    Document ID: {docId} formatted as "f<flightId>_<seat>" (e.g., "f1_haily", "f2_ryan")
 //    Fields:
 //      - flightId: int (required, in [1, 2])
@@ -60,13 +42,9 @@ rules_version = '2';
 //                    Flight 2 maps '7'..'12' bijectively to 'b7'..'b12')
 //      - locked: bool (required, must be true)
 //      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
-//    Access:
-//      - read: seated participants or verified admin
-//      - create: owner of matching bourbon_seats/{seat}, only while no barrel in flight is cracked
-//      - update: denied (immutable after creation)
-//      - delete: verified admin only (tasting reset)
+//    Lifecycle: Immutable after creation (update denied); deletable on tasting reset.
 //
-// 4. Collection: bourbon_reveals
+// 3. Collection: bourbon_reveals
 //    Document ID: {docId} formatted as "p_<pourId>" (pour_spec) or "b_<pourId>" (barrel_crack)
 //    Fields:
 //      - kind: string (required, in ['pour_spec', 'barrel_crack'])
@@ -74,12 +52,7 @@ rules_version = '2';
 //      - flightId: int (required, 1 for pourId 1..6, 2 for pourId 7..12)
 //      - revealedBy: string (required, 1..128 chars, == request.auth.uid on create)
 //      - updatedAt: int (required, > 0 and < 1e14, epoch ms)
-//    Access:
-//      - read: seated participants or verified admin
-//      - create: verified admin, or seated participant who has locked their own
-//                pour (for pour_spec) or flight match board (for barrel_crack)
-//      - update: denied (immutable after creation)
-//      - delete: verified admin only (tasting reset)
+//    Lifecycle: Immutable after creation (update denied); deletable on tasting reset.
 //
 // ===============================================================
 
@@ -90,24 +63,14 @@ service cloud.firestore {
     // Helper Functions
     // ===============================================================
 
+    // Satisfied silently by Firebase Anonymous Authentication (no password/Google sign-in)
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Bootstrapped verified admin email only (never derived from document data)
-    function isAdmin() {
-      return isAuthenticated() &&
-        'email' in request.auth.token &&
-        'email_verified' in request.auth.token &&
-        request.auth.token.email is string &&
-        request.auth.token.email == 'haily.b.meyer@gmail.com' &&
-        request.auth.token.email_verified == true;
-    }
-
-    function isDocOwner() {
-      return isAuthenticated() &&
-        'ownerId' in resource.data &&
-        resource.data.ownerId == request.auth.uid;
+    // Time-bounded tasting window
+    function tastingOpen() {
+      return request.time < timestamp.date(2028, 1, 1);
     }
 
     function hasExactFields(data, fields) {
@@ -130,46 +93,8 @@ service cloud.firestore {
       return val is string && val in ['haily', 'ryan'];
     }
 
-    // Short-circuited check that caller matches the host-invited Ryan email
-    function isInvitedRyan() {
-      return isAuthenticated() &&
-        'email' in request.auth.token &&
-        'email_verified' in request.auth.token &&
-        request.auth.token.email is string &&
-        request.auth.token.email_verified == true &&
-        exists(/databases/$(database)/documents/bourbon_config/invite) &&
-        'ryanEmail' in get(/databases/$(database)/documents/bourbon_config/invite).data &&
-        request.auth.token.email.lower() == get(/databases/$(database)/documents/bourbon_config/invite).data.ryanEmail;
-    }
-
-    // Short-circuited seat ownership check (exists() strictly before get())
-    function ownsSeat(seat) {
-      return isAuthenticated() &&
-        isValidSeatName(seat) &&
-        exists(/databases/$(database)/documents/bourbon_seats/$(seat)) &&
-        'ownerId' in get(/databases/$(database)/documents/bourbon_seats/$(seat)).data &&
-        get(/databases/$(database)/documents/bourbon_seats/$(seat)).data.ownerId == request.auth.uid;
-    }
-
-    function isParticipant() {
-      return isAdmin() || ownsSeat('haily') || ownsSeat('ryan');
-    }
-
-    // Short-circuited check that caller does not already hold the specified seat
-    function doesNotOwnSeat(seat) {
-      return !exists(/databases/$(database)/documents/bourbon_seats/$(seat)) ||
-        !('ownerId' in get(/databases/$(database)/documents/bourbon_seats/$(seat)).data) ||
-        get(/databases/$(database)/documents/bourbon_seats/$(seat)).data.ownerId != request.auth.uid;
-    }
-
-    // Anti-squatting ('haily' reserved for admin, 'ryan' reserved for invited Ryan) & no double-claiming
-    function canClaimSeat(seatId) {
-      return (seatId == 'haily' && isAdmin() && doesNotOwnSeat('ryan')) ||
-        (seatId == 'ryan' && isInvitedRyan() && doesNotOwnSeat('haily'));
-    }
-
     // Post-reveal lockout helpers for pours and flight matches
-    function isPourNotForceRevealed(pourId) {
+    function isPourNotRevealed(pourId) {
       return pourId is int &&
         pourId >= 1 &&
         pourId <= 12 &&
@@ -193,60 +118,9 @@ service cloud.firestore {
           !exists(/databases/$(database)/documents/bourbon_reveals/b_12));
     }
 
-    // Short-circuited lock precondition helpers for bourbon_reveals
-    function isPourLocked(pourId, seat) {
-      return pourId is int &&
-        pourId >= 1 &&
-        pourId <= 12 &&
-        isValidSeatName(seat) &&
-        exists(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)) &&
-        'locked' in get(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)).data &&
-        get(/databases/$(database)/documents/bourbon_pours/$(string(pourId) + '_' + seat)).data.locked == true;
-    }
-
-    function isMatchLocked(flightId, seat) {
-      return flightId is int &&
-        flightId in [1, 2] &&
-        isValidSeatName(seat) &&
-        exists(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)) &&
-        'locked' in get(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)).data &&
-        get(/databases/$(database)/documents/bourbon_matches/$('f' + string(flightId) + '_' + seat)).data.locked == true;
-    }
-
-    function canCreateReveal(data) {
-      return (data.kind == 'pour_spec' && (
-          isAdmin() ||
-          (ownsSeat('haily') && isPourLocked(data.pourId, 'haily')) ||
-          (ownsSeat('ryan') && isPourLocked(data.pourId, 'ryan'))
-        )) ||
-        (data.kind == 'barrel_crack' && (
-          isAdmin() ||
-          (ownsSeat('haily') && isMatchLocked(data.flightId, 'haily')) ||
-          (ownsSeat('ryan') && isMatchLocked(data.flightId, 'ryan'))
-        ));
-    }
-
     // ===============================================================
     // Domain Validators (Called in both create and update)
     // ===============================================================
-
-    function isValidInvite(data) {
-      return hasExactFields(data, ['ryanEmail', 'updatedAt']) &&
-        data.ryanEmail is string &&
-        data.ryanEmail.size() >= 3 &&
-        data.ryanEmail.size() <= 320 &&
-        data.ryanEmail.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$') &&
-        isValidEpochMs(data.updatedAt);
-    }
-
-    function isValidSeat(data, seatId) {
-      return isValidSeatName(seatId) &&
-        hasExactFields(data, ['seat', 'ownerId', 'updatedAt']) &&
-        isValidSeatName(data.seat) &&
-        data.seat == seatId &&
-        isValidUid(data.ownerId) &&
-        isValidEpochMs(data.updatedAt);
-    }
 
     function isValidPour(data, docId) {
       return hasExactFields(data, [
@@ -379,81 +253,48 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 0. Host-Managed Invite Config (bourbon_config/invite)
-    match /bourbon_config/{configId} {
-      allow get: if isAdmin() || (
-        isAuthenticated() &&
-        configId == 'invite' &&
-        resource != null &&
-        'email' in request.auth.token &&
-        'email_verified' in request.auth.token &&
-        request.auth.token.email is string &&
-        request.auth.token.email_verified == true &&
-        'ryanEmail' in resource.data &&
-        request.auth.token.email.lower() == resource.data.ryanEmail
-      );
-      allow list: if isAdmin();
-      allow create, update: if isAdmin() &&
-        configId == 'invite' &&
-        isValidInvite(request.resource.data);
-      allow delete: if isAdmin();
-    }
-
-    // 1. Player Seats (Haily / Ryan) — Zero PII
-    match /bourbon_seats/{seatId} {
-      allow read: if isParticipant() || isInvitedRyan();
-      allow create: if isAuthenticated() &&
-        isValidSeat(request.resource.data, seatId) &&
-        request.resource.data.ownerId == request.auth.uid &&
-        canClaimSeat(seatId);
-      allow update: if isDocOwner() &&
-        areImmutableFieldsUnchanged(['seat', 'ownerId']) &&
-        isValidSeat(request.resource.data, seatId);
-      allow delete: if isAdmin();
-    }
-
-    // 2. Blind Pour Spec Guesses & Hint Unlocks
+    // 1. Blind Pour Spec Guesses & Hint Unlocks
     match /bourbon_pours/{docId} {
-      allow read: if isParticipant();
+      allow read: if isAuthenticated() && tastingOpen();
       allow create: if isAuthenticated() &&
+        tastingOpen() &&
         isValidPour(request.resource.data, docId) &&
         request.resource.data.ownerId == request.auth.uid &&
-        ownsSeat(request.resource.data.seat) &&
-        isPourNotForceRevealed(request.resource.data.pourId);
-      allow update: if isDocOwner() &&
-        'seat' in resource.data &&
-        ownsSeat(resource.data.seat) &&
+        isPourNotRevealed(request.resource.data.pourId);
+      allow update: if isAuthenticated() &&
+        tastingOpen() &&
         'locked' in resource.data &&
         resource.data.locked == false &&
         'hintsUsed' in resource.data &&
-        areImmutableFieldsUnchanged(['ownerId', 'pourId', 'seat']) &&
+        areImmutableFieldsUnchanged(['pourId', 'seat']) &&
         isValidPour(request.resource.data, docId) &&
-        isPourNotForceRevealed(request.resource.data.pourId) &&
-        request.resource.data.hintsUsed >= resource.data.hintsUsed;
-      allow delete: if isAdmin();
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.hintsUsed >= resource.data.hintsUsed &&
+        isPourNotRevealed(request.resource.data.pourId);
+      allow delete: if isAuthenticated() && tastingOpen();
     }
 
-    // 3. 6-Bottle Flight Matching Boards (Immutable once locked)
+    // 2. 6-Bottle Flight Matching Boards (Immutable once locked)
     match /bourbon_matches/{docId} {
-      allow read: if isParticipant();
+      allow read: if isAuthenticated() && tastingOpen();
       allow create: if isAuthenticated() &&
+        tastingOpen() &&
         isValidMatch(request.resource.data, docId) &&
         request.resource.data.ownerId == request.auth.uid &&
-        ownsSeat(request.resource.data.seat) &&
         isFlightNotCracked(request.resource.data.flightId);
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if isAuthenticated() && tastingOpen();
     }
 
-    // 4. Spec Force-Reveals & Barrel Cracks (Immutable once created)
+    // 3. Spec Force-Reveals & Barrel Cracks (Immutable once created)
     match /bourbon_reveals/{docId} {
-      allow read: if isParticipant();
-      allow create: if isParticipant() &&
+      allow read: if isAuthenticated() && tastingOpen();
+      allow create: if isAuthenticated() &&
+        tastingOpen() &&
         isValidReveal(request.resource.data, docId) &&
-        request.resource.data.revealedBy == request.auth.uid &&
-        canCreateReveal(request.resource.data);
+        request.resource.data.revealedBy == request.auth.uid;
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if isAuthenticated() && tastingOpen();
     }
 
     // ===============================================================

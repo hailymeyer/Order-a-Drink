@@ -1394,3 +1394,188 @@ input[type="range"]::-webkit-slider-thumb {
   .award-grid { grid-template-columns: 1fr; }
   .choice-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ================== TYLER THE JUDGE (ADMIN MODE) ================== */
+.judge-seat-card {
+  appearance: none;
+  width: 100%;
+  margin-top: 12px;
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 169, 59, 0.03) 0 2px, transparent 2px 26px),
+    linear-gradient(135deg, #351d10 0%, #1c1009 65%, #2a130e 100%);
+  border: 2px solid var(--brass);
+  border-radius: 18px;
+  padding: 13px 16px;
+  color: var(--cream);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.judge-seat-card:hover, .judge-seat-card:active {
+  transform: translateY(-2px);
+  border-color: #ffe29e;
+  box-shadow: 0 10px 28px rgba(242, 169, 59, 0.28);
+}
+
+.judge-seat-info { flex: 1; min-width: 0; }
+
+.judge-kicker {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffe4a8;
+  background: rgba(143, 29, 24, 0.72);
+  border: 1px solid rgba(242, 169, 59, 0.55);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+.judge-seat-name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--amber);
+  display: block;
+}
+
+.judge-seat-sub {
+  font-size: 12px;
+  color: var(--parchment);
+  display: block;
+}
+
+.judge-bench-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(143, 29, 24, 0.34) 0%, rgba(44, 26, 13, 0.94) 100%);
+  border: 2px solid var(--brass);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.judge-bench-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.judge-bench-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--amber);
+  line-height: 1.15;
+}
+
+.judge-bench-sub {
+  font-size: 11.5px;
+  color: var(--parchment);
+}
+
+.judge-answer-box {
+  background: linear-gradient(180deg, rgba(56, 33, 15, 0.72) 0%, rgba(21, 13, 8, 0.95) 100%);
+  border: 2px solid var(--brass);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.judge-key-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.judge-key-cell {
+  background: rgba(14, 9, 6, 0.72);
+  border: 1px solid rgba(217, 155, 56, 0.25);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.judge-key-cell span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.judge-key-cell strong {
+  font-size: 12.5px;
+  color: var(--cream);
+}
+
+.live-state-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.live-state-pill.locked {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid rgba(78, 196, 127, 0.45);
+}
+.live-state-pill.draft {
+  background: rgba(242, 169, 59, 0.16);
+  color: var(--amber);
+  border: 1px solid rgba(242, 169, 59, 0.45);
+}
+.live-state-pill.idle {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.judge-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.judge-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amber);
+  padding: 6px 0;
+  user-select: none;
+}
+
+.judge-cheat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--bg-inset);
+  border: 1px solid var(--oak-border);
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+
+@media (max-width: 440px) {
+  .judge-key-grid { grid-template-columns: 1fr; }
+  .judge-controls-grid { grid-template-columns: 1fr; }
+}

@@ -1,13 +1,14 @@
 /* The Rickhouse Blind — Open Live-Synced Blind Bourbon Tasting
    2 Flights of 6: Flight I (Pours #1–#6) & Flight II (Pours #7–#12)
-   No login, no password: silent anonymous Firebase session syncs both phones live. */
+   Players: Haily & Ryan (blind) · Judge / Admin: Tyler (full answer key & live monitor)
+   No login, no password: silent anonymous Firebase session syncs all phones live. */
 
 (function () {
   const D = window.RICKHOUSE_DATA;
   const SEAT_KEY = "rickhouse_blind_seat_open_v1";
 
   const state = {
-    seat: localStorage.getItem(SEAT_KEY) || null, // "haily" | "ryan"
+    seat: localStorage.getItem(SEAT_KEY) || null, // "haily" | "ryan" | "tyler"
     user: null,
     flightId: 1,         // 1 | 2
     view: "pour",        // "pour" | "match" | "finale"
@@ -22,6 +23,7 @@
 
   let fb = null; // { app, auth, db, A, F }
   let unsubs = [];
+  let sliderSyncTimer = null;
 
   /* ================== STRUCTURED FIRESTORE ERROR HANDLING ================== */
   function handleFirestoreError(error, operationType, path) {
@@ -44,7 +46,13 @@
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
 
+  const isJudge = () => state.seat === "tyler";
   const otherPlayer = p => (p === "haily" ? "ryan" : "haily");
+
+  function seatDisplayName(seatId) {
+    if (seatId === "tyler") return `${D.JUDGE.name} (Judge)`;
+    return D.PLAYERS[seatId] ? D.PLAYERS[seatId].name : "Pick";
+  }
 
   function optionLabel(group, id) {
     const found = (D.OPTIONS[group] || []).find(o => o.id === id);
@@ -111,11 +119,8 @@
   }
 
   /* ================== SCORING ENGINE ================== */
-  function scorePourForPlayer(pourId, playerId) {
-    const pour = D.POURS_BY_ID[pourId];
-    const ps = getPourState(pourId);
-    const g = ps[playerId];
-    if (!pour || !g || !g.locked) {
+  function scorePourEntry(pour, g, requireLocked = true) {
+    if (!pour || !g || (requireLocked && !g.locked)) {
       return {
         total: 0,
         proofRangePts: 0,
@@ -131,17 +136,17 @@
     }
 
     const S = D.SCORING;
-    const proofRangePts = g.proofRange === pour.proofRange ? S.proofRange : 0;
+    const proofRangePts = g.proofRange && g.proofRange === pour.proofRange ? S.proofRange : 0;
     const exactDiff = g.exactProof != null ? Math.abs(Number(g.exactProof) - pour.proof) : null;
     let exactProofPts = 0;
-    if (exactDiff != null) {
+    if (exactDiff != null && g.proofRange) {
       if (exactDiff <= 1.5) exactProofPts = S.exactProofBullseye;
       else if (exactDiff <= 5) exactProofPts = S.exactProofClose;
     }
-    const mashbillPts = g.mashbill === pour.mashbill ? S.mashbill : 0;
-    const agePts = g.age === pour.age ? S.age : 0;
-    const finishPts = g.finish === pour.finish ? S.finish : 0;
-    const pricePts = g.price === pour.price ? S.price : 0;
+    const mashbillPts = g.mashbill && g.mashbill === pour.mashbill ? S.mashbill : 0;
+    const agePts = g.age && g.age === pour.age ? S.age : 0;
+    const finishPts = g.finish && g.finish === pour.finish ? S.finish : 0;
+    const pricePts = g.price && g.price === pour.price ? S.price : 0;
     const hintsUsed = Number(g.hintsUsed || 0);
     const hintPenalty = hintsUsed * S.hintPenalty;
 
@@ -160,7 +165,13 @@
     };
   }
 
-  function scoreFlightMatchForPlayer(flightId, playerId) {
+  function scorePourForPlayer(pourId, playerId) {
+    const pour = D.POURS_BY_ID[pourId];
+    const ps = getPourState(pourId);
+    return scorePourEntry(pour, ps[playerId], true);
+  }
+
+  function scoreFlightMatchForPlayer(flightId, playerId, ignoreCracked = false) {
     const flight = D.FLIGHTS.find(f => f.id === flightId);
     const fs = getFlightState(flightId);
     const m = fs.matches && fs.matches[playerId];
@@ -170,7 +181,7 @@
     let hits = 0;
     let crackedCount = 0;
     flight.pourIds.forEach(pid => {
-      if (isBottleCracked(flightId, pid)) {
+      if (ignoreCracked || isBottleCracked(flightId, pid)) {
         crackedCount++;
         const pour = D.POURS_BY_ID[pid];
         if (m.picks[String(pid)] === pour.bottleId) hits++;
@@ -379,6 +390,41 @@
     }
   }
 
+  /* ================== LIVE DRAFT SYNC FOR JUDGE MONITOR ================== */
+  async function syncDraftToFirestore(pourId) {
+    if (!state.seat || isJudge()) return;
+    const ps = getPourState(pourId);
+    const existing = ps[state.seat] || {};
+    if (existing.locked || isPourRevealed(pourId)) return;
+
+    const user = await ensureSession();
+    if (!user || !fb) return;
+
+    const d = getDraft(pourId);
+    const docId = `${pourId}_${state.seat}`;
+    const payload = {
+      pourId: Number(pourId),
+      seat: state.seat,
+      ownerId: user.uid,
+      proofRange: d.proofRange || "",
+      exactProof: Number(d.exactProof),
+      mashbill: d.mashbill || "",
+      age: d.age || "",
+      finish: d.finish || "",
+      price: d.price || "",
+      rating: Number(d.rating),
+      hintsUsed: Number(existing.hintsUsed || 0),
+      locked: false,
+      updatedAt: Math.floor(Date.now())
+    };
+    try {
+      await fb.F.setDoc(fb.F.doc(fb.db, "bourbon_pours", docId), payload);
+    } catch (err) {
+      // Quietly log live draft failures (e.g., if force-revealed mid-tap)
+      handleFirestoreError(err, "write", `bourbon_pours/${docId}`);
+    }
+  }
+
   /* ================== ACTIONS ================== */
   function selectSeat(playerId) {
     state.seat = playerId;
@@ -425,10 +471,12 @@
     const d = getDraft(pourId);
     d[field] = value;
     render();
+    // Push live draft so Tyler (The Judge) watches picks arrive in real time
+    syncDraftToFirestore(pourId);
   }
 
   async function unlockNextHint(pourId) {
-    if (!state.seat) return;
+    if (!state.seat || isJudge()) return;
     const user = await ensureSession();
     if (!user || !fb) return;
 
@@ -466,7 +514,7 @@
   }
 
   async function lockInPour(pourId) {
-    if (!state.seat) return;
+    if (!state.seat || isJudge()) return;
     const d = getDraft(pourId);
     if (!d.proofRange || !d.mashbill || !d.age || !d.finish || !d.price) return;
     const user = await ensureSession();
@@ -519,6 +567,40 @@
     }
   }
 
+  async function clearPlayerPour(pourId, playerId) {
+    const user = await ensureSession();
+    if (!user || !fb) return;
+    const docId = `${pourId}_${playerId}`;
+    try {
+      await fb.F.deleteDoc(fb.F.doc(fb.db, "bourbon_pours", docId));
+      // Also clear force-reveal if present so the player can resubmit cleanly
+      if (getPourState(pourId).revealed) {
+        try { await fb.F.deleteDoc(fb.F.doc(fb.db, "bourbon_reveals", `p_${pourId}`)); } catch (e) {}
+      }
+      delete state.drafts[`${playerId}:${pourId}`];
+      render();
+    } catch (err) {
+      const info = handleFirestoreError(err, "delete", `bourbon_pours/${docId}`);
+      state.syncError = `Could not clear Pour #${pourId}: ${info.error}`;
+      render();
+    }
+  }
+
+  async function clearPlayerMatch(flightId, playerId) {
+    const user = await ensureSession();
+    if (!user || !fb) return;
+    const docId = `f${flightId}_${playerId}`;
+    try {
+      await fb.F.deleteDoc(fb.F.doc(fb.db, "bourbon_matches", docId));
+      delete state.matchDrafts[`${playerId}:${flightId}`];
+      render();
+    } catch (err) {
+      const info = handleFirestoreError(err, "delete", `bourbon_matches/${docId}`);
+      state.syncError = `Could not clear Flight ${flightId} match: ${info.error}`;
+      render();
+    }
+  }
+
   function assignBottleToTarget(flightId, bottleId) {
     const md = getMatchDraft(flightId);
     const f = D.FLIGHTS.find(x => x.id === flightId);
@@ -540,7 +622,7 @@
   }
 
   async function lockInFlightMatch(flightId) {
-    if (!state.seat) return;
+    if (!state.seat || isJudge()) return;
     const f = D.FLIGHTS.find(x => x.id === flightId);
     const md = getMatchDraft(flightId);
     if (f.pourIds.some(pid => !md[String(pid)])) return;
@@ -671,6 +753,7 @@
   /* ================== RENDERERS ================== */
   function renderSeatModal() {
     if (state.seat) return "";
+    const j = D.JUDGE;
     return `
       <div class="seat-overlay">
         <div class="seat-modal">
@@ -682,7 +765,7 @@
             </div>
           </div>
           <div class="seat-body">
-            <p>Pull up a barrel and tap your seat—no login or password needed. Your guesses stay sealed until both guys lock in.</p>
+            <p>Pull up a barrel and tap your seat—no login or password needed. Tasters stay blind until both lock in.</p>
             <div class="seat-grid">
               ${["haily", "ryan"].map(pid => {
                 const p = D.PLAYERS[pid];
@@ -696,6 +779,17 @@
                   </button>`;
               }).join("")}
             </div>
+
+            <button class="judge-seat-card" data-action="seat" data-player="tyler">
+              <div class="barrel-medallion md active-seat">
+                <img src="${j.img}" alt="${j.name}">
+              </div>
+              <div class="judge-seat-info">
+                <span class="judge-kicker">THE JUDGE · ANSWER KEY</span>
+                <span class="judge-seat-name">${j.name} — Judge Admin</span>
+                <span class="judge-seat-sub">Full answer key, live Haily &amp; Ryan monitor &amp; barrel controls</span>
+              </div>
+            </button>
           </div>
         </div>
       </div>`;
@@ -718,14 +812,29 @@
         <div class="top-banner-content">
           <div class="top-bar-row">
             <span class="sync-pill"><span class="sync-dot ${syncClass}"></span>${syncLabel}</span>
-            <button class="icon-btn" data-action="switch-seat">Switch Seat (${state.seat ? D.PLAYERS[state.seat].name : "Pick"})</button>
+            <button class="icon-btn" data-action="switch-seat">Seat: ${seatDisplayName(state.seat)}</button>
           </div>
           <div class="banner-titles">
             <h1>The Rickhouse Blind</h1>
-            <div class="subtitle">Haily vs. Ryan · 12 Whiskeys · 2 Flights of 6</div>
+            <div class="subtitle">Haily vs. Ryan · Judged by Tyler · 2 Flights of 6</div>
           </div>
         </div>
       </header>
+
+      ${isJudge() ? `
+        <div class="judge-bench-bar">
+          <div class="judge-bench-left">
+            <div class="barrel-medallion md active-seat">
+              <img src="${D.JUDGE.img}" alt="Tyler">
+            </div>
+            <div>
+              <div class="judge-bench-title">⚖️ Judge's Bench · Tyler</div>
+              <div class="judge-bench-sub">Full answer key + live watch of Haily &amp; Ryan's picks</div>
+            </div>
+          </div>
+          <span class="judge-kicker" style="margin:0;white-space:nowrap;">ADMIN</span>
+        </div>
+      ` : ""}
 
       <div class="scoreboard-sticky">
         <div class="score-row">
@@ -772,16 +881,18 @@
           const ps = getPourState(pid);
           const hLock = Boolean(ps.haily && ps.haily.locked);
           const rLock = Boolean(ps.ryan && ps.ryan.locked);
+          const hDraft = !hLock && Boolean(ps.haily && (ps.haily.proofRange || ps.haily.mashbill || ps.haily.age || ps.haily.finish || ps.haily.price || ps.haily.hintsUsed));
+          const rDraft = !rLock && Boolean(ps.ryan && (ps.ryan.proofRange || ps.ryan.mashbill || ps.ryan.age || ps.ryan.finish || ps.ryan.price || ps.ryan.hintsUsed));
           const rev = isPourRevealed(pid);
           const active = state.view === "pour" && state.activePourId === pid;
           return `
             <button class="pour-pill ${active ? "active" : ""} ${rev ? "revealed" : ""}" data-action="open-pour" data-pour="${pid}">
               <span class="pp-num">#${pid}</span>
               <span class="mini-dots">
-                <span class="mini-dot ${hLock ? "done" : ""}" title="Haily"></span>
-                <span class="mini-dot ${rLock ? "done" : ""}" title="Ryan"></span>
+                <span class="mini-dot ${hLock ? "done" : hDraft ? "waiting" : ""}" title="Haily"></span>
+                <span class="mini-dot ${rLock ? "done" : rDraft ? "waiting" : ""}" title="Ryan"></span>
               </span>
-              <span class="pp-status">${rev ? "Specs" : "Blind"}</span>
+              <span class="pp-status">${rev ? "Specs" : isJudge() ? "Key" : "Blind"}</span>
             </button>`;
         }).join("")}
         <button class="pour-pill match-pill ${state.view === "match" ? "active" : ""}" data-action="open-match" data-flight="${currentFlight.id}">
@@ -806,14 +917,339 @@
         </button>
         <button class="flight-tab finale-tab ${state.view === "finale" ? "active" : ""}" data-action="finale">
           <div class="ft-title">🏆</div>
-          <div class="ft-sub">Awards</div>
+          <div class="ft-sub">${isJudge() ? "Master" : "Awards"}</div>
         </button>
       </nav>
       ${railHTML}
     `;
   }
 
+  /* ================== TYLER JUDGE ADMIN VIEWS ================== */
+  function renderJudgePourView() {
+    const pour = D.POURS_BY_ID[state.activePourId];
+    const flight = D.FLIGHTS.find(f => f.id === pour.flight);
+    const ps = getPourState(pour.id);
+    const hg = ps.haily || null;
+    const rg = ps.ryan || null;
+    const hs = scorePourEntry(pour, hg, false);
+    const rs = scorePourEntry(pour, rg, false);
+    const specsRevealed = isPourRevealed(pour.id);
+    const barrelCracked = isBottleCracked(flight.id, pour.id);
+
+    const statusFor = g => {
+      if (!g) return { cls: "idle", label: "Not started" };
+      if (g.locked) return { cls: "locked", label: "✓ Locked In" };
+      return { cls: "draft", label: "Live Picking…" };
+    };
+    const hStatus = statusFor(hg);
+    const rStatus = statusFor(rg);
+
+    const liveRows = [
+      {
+        cat: "Proof",
+        actual: pour.proofDisplay,
+        hText: hg && hg.proofRange ? `${optionLabel("proofRange", hg.proofRange)} (${hg.exactProof})` : (hg ? `Slider: ${hg.exactProof}` : "—"),
+        rText: rg && rg.proofRange ? `${optionLabel("proofRange", rg.proofRange)} (${rg.exactProof})` : (rg ? `Slider: ${rg.exactProof}` : "—"),
+        hHit: hg && hg.proofRange ? (hs.proofRangePts + hs.exactProofPts > 0) : null,
+        rHit: rg && rg.proofRange ? (rs.proofRangePts + rs.exactProofPts > 0) : null,
+        hPts: hs.proofRangePts + hs.exactProofPts,
+        rPts: rs.proofRangePts + rs.exactProofPts
+      },
+      {
+        cat: "Mash Bill",
+        actual: optionLabel("mashbill", pour.mashbill),
+        hText: hg && hg.mashbill ? optionLabel("mashbill", hg.mashbill) : "—",
+        rText: rg && rg.mashbill ? optionLabel("mashbill", rg.mashbill) : "—",
+        hHit: hg && hg.mashbill ? hs.mashbillPts > 0 : null,
+        rHit: rg && rg.mashbill ? rs.mashbillPts > 0 : null,
+        hPts: hs.mashbillPts,
+        rPts: rs.mashbillPts
+      },
+      {
+        cat: "Age Statement",
+        actual: pour.age === "nas" ? pour.ageDetail : `${optionLabel("age", pour.age)} · ${pour.ageDetail}`,
+        hText: hg && hg.age ? optionLabel("age", hg.age) : "—",
+        rText: rg && rg.age ? optionLabel("age", rg.age) : "—",
+        hHit: hg && hg.age ? hs.agePts > 0 : null,
+        rHit: rg && rg.age ? rs.agePts > 0 : null,
+        hPts: hs.agePts,
+        rPts: rs.agePts
+      },
+      {
+        cat: "Finish / Process",
+        actual: optionLabel("finish", pour.finish),
+        hText: hg && hg.finish ? optionLabel("finish", hg.finish) : "—",
+        rText: rg && rg.finish ? optionLabel("finish", rg.finish) : "—",
+        hHit: hg && hg.finish ? hs.finishPts > 0 : null,
+        rHit: rg && rg.finish ? rs.finishPts > 0 : null,
+        hPts: hs.finishPts,
+        rPts: rs.finishPts
+      },
+      {
+        cat: "Retail Price",
+        actual: `$${pour.retailPrice} (${optionLabel("price", pour.price)})`,
+        hText: hg && hg.price ? optionLabel("price", hg.price) : "—",
+        rText: rg && rg.price ? optionLabel("price", rg.price) : "—",
+        hHit: hg && hg.price ? hs.pricePts > 0 : null,
+        rHit: rg && rg.price ? rs.pricePts > 0 : null,
+        hPts: hs.pricePts,
+        rPts: rs.pricePts
+      }
+    ];
+
+    const idxInFlight = flight.pourIds.indexOf(pour.id);
+    const nextPourId = flight.pourIds[idxInFlight + 1];
+
+    return `
+      <section class="ledger-card">
+        <div class="card-header">
+          <div class="pour-badge-row">
+            <div class="pour-barrel-stamp">
+              <span>Pour</span>
+              <strong>#${pour.id}</strong>
+            </div>
+            <div class="card-title-block">
+              <h2>Judge Answer Key · Pour #${pour.id}</h2>
+              <div class="card-sub">
+                Flight ${flight.roman} ·
+                ${barrelCracked ? "Barrel Cracked" : specsRevealed ? "Specs Visible to Players (Bottle Hidden)" : "Players Tasting Blind"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FULL ANSWER KEY -->
+        <div class="judge-answer-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="judge-kicker" style="margin:0;">POUR THIS BOTTLE INTO GLASS #${pour.id}</span>
+            <span style="font-size:11.5px;color:var(--amber);font-weight:700;">$${pour.retailPrice} Retail · $${pour.secondaryPrice} 2nd</span>
+          </div>
+          <div class="bottle-title" style="margin-top:6px;">${esc(pour.name)}</div>
+          <div class="bottle-distillery">${esc(pour.distillery)} · <b>${esc(pour.tags)}</b></div>
+
+          <div class="judge-key-grid">
+            <div class="judge-key-cell"><span>Proof</span><strong>${esc(pour.proofDisplay)} (${optionLabel("proofRange", pour.proofRange)})</strong></div>
+            <div class="judge-key-cell"><span>Mash Bill</span><strong>${esc(optionLabel("mashbill", pour.mashbill))}</strong></div>
+            <div class="judge-key-cell"><span>Age</span><strong>${esc(pour.ageDetail)}</strong></div>
+            <div class="judge-key-cell"><span>Finish</span><strong>${esc(pour.finishDetail)}</strong></div>
+          </div>
+
+          <div style="font-size:11.5px;color:var(--parchment);margin-bottom:6px;">
+            <b>Recipe:</b> ${esc(pour.mashbillDetail)}<br>
+            <b>Batch / Lore:</b> ${esc(pour.lore)}
+          </div>
+
+          <details class="judge-details">
+            <summary>Show Official Tasting Notes &amp; 3 Clues</summary>
+            <div class="tasting-notes-box" style="margin-bottom:8px;">
+              <p><strong>Nose:</strong> ${esc(pour.tastingNotes.nose)}</p>
+              <p><strong>Palate:</strong> ${esc(pour.tastingNotes.palate)}</p>
+              <p><strong>Finish:</strong> ${esc(pour.tastingNotes.finish)} <span style="color:var(--muted);">(${esc(pour.tastingNotes.source)})</span></p>
+            </div>
+            ${pour.hints.map((h, i) => `
+              <div class="hint-item" style="margin-bottom:6px;">
+                <span class="hi-num">Clue #${i + 1} (−1 pt)</span>
+                ${esc(h)}
+              </div>
+            `).join("")}
+          </details>
+        </div>
+
+        <!-- LIVE PLAYER STATUS & SCORES -->
+        <div class="field-label">
+          <strong>Live Answers — Haily vs. Ryan</strong>
+          <span>Updates in real time as they tap</span>
+        </div>
+
+        <div class="pour-totals">
+          <div class="pt-box">
+            <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px;">
+              <span class="pt-who">Haily</span>
+              <span class="live-state-pill ${hStatus.cls}">${hStatus.label}</span>
+            </div>
+            <div class="pt-num">${hs.total >= 0 ? `+${hs.total}` : hs.total}</div>
+            <div class="pt-sub">
+              Hints: ${hs.hintsUsed ? `−${hs.hintsUsed}` : "0"} · Rating: ${hg && hg.rating != null ? `${Number(hg.rating).toFixed(1)}/10` : "—"}
+            </div>
+          </div>
+          <div class="pt-box">
+            <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px;">
+              <span class="pt-who">Ryan</span>
+              <span class="live-state-pill ${rStatus.cls}">${rStatus.label}</span>
+            </div>
+            <div class="pt-num">${rs.total >= 0 ? `+${rs.total}` : rs.total}</div>
+            <div class="pt-sub">
+              Hints: ${rs.hintsUsed ? `−${rs.hintsUsed}` : "0"} · Rating: ${rg && rg.rating != null ? `${Number(rg.rating).toFixed(1)}/10` : "—"}
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-reveal-grid">
+          ${liveRows.map(r => `
+            <div class="spec-row-card">
+              <div class="spec-row-top">
+                <span class="sr-cat">${r.cat}</span>
+                <span class="sr-actual">${esc(r.actual)}</span>
+              </div>
+              <div class="spec-compare">
+                <div class="guess-pill ${r.hHit === true ? "hit" : r.hHit === false ? "miss" : ""}">
+                  <span><b>H:</b> ${esc(r.hText)}</span>
+                  <span class="gp-pts">${r.hHit === null ? "…" : r.hPts > 0 ? `+${r.hPts}` : "0"}</span>
+                </div>
+                <div class="guess-pill ${r.rHit === true ? "hit" : r.rHit === false ? "miss" : ""}">
+                  <span><b>R:</b> ${esc(r.rText)}</span>
+                  <span class="gp-pts">${r.rHit === null ? "…" : r.rPts > 0 ? `+${r.rPts}` : "0"}</span>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <!-- JUDGE CONTROLS -->
+        <div class="field-label" style="margin-top:4px;">
+          <strong>Judge Controls · Pour #${pour.id}</strong>
+          <span>Overrides &amp; pacing</span>
+        </div>
+
+        ${!specsRevealed ? `
+          <button class="primary-btn" data-action="force-reveal-pour" data-pour="${pour.id}">
+            Reveal Pour #${pour.id} Specs on Both Phones
+          </button>
+        ` : `
+          <div class="notice-banner" style="margin-bottom:8px;">
+            <span>✓ Specs are live on Haily &amp; Ryan's phones (bottle name still hidden until Flight Match).</span>
+          </div>
+        `}
+
+        <div class="judge-controls-grid">
+          <button class="secondary-btn" data-action="judge-clear-pour" data-pour="${pour.id}" data-player="haily" ${hg ? "" : "disabled"}>
+            Clear / Reopen Haily #${pour.id}
+          </button>
+          <button class="secondary-btn" data-action="judge-clear-pour" data-pour="${pour.id}" data-player="ryan" ${rg ? "" : "disabled"}>
+            Clear / Reopen Ryan #${pour.id}
+          </button>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px;">
+          ${nextPourId ? `
+            <button class="primary-btn wax-btn" data-action="open-pour" data-pour="${nextPourId}">
+              Next Pour: #${nextPourId} (${esc(D.POURS_BY_ID[nextPourId].name)}) →
+            </button>
+          ` : `
+            <button class="primary-btn wax-btn" data-action="open-match" data-flight="${flight.id}">
+              Go to Flight ${flight.roman} Match &amp; Barrel Cracker →
+            </button>
+          `}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderJudgeMatchView() {
+    const flight = D.FLIGHTS.find(f => f.id === state.flightId);
+    const fs = getFlightState(flight.id);
+    const matches = fs.matches || {};
+    const hLocked = Boolean(matches.haily && matches.haily.locked);
+    const rLocked = Boolean(matches.ryan && matches.ryan.locked);
+    const hPicks = matches.haily?.picks || {};
+    const rPicks = matches.ryan?.picks || {};
+    const hfm = scoreFlightMatchForPlayer(flight.id, "haily", true);
+    const rfm = scoreFlightMatchForPlayer(flight.id, "ryan", true);
+    const allCracked = flight.pourIds.every(pid => isBottleCracked(flight.id, pid));
+
+    return `
+      <section class="ledger-card">
+        <div class="card-header">
+          <div class="pour-badge-row">
+            <div class="pour-barrel-stamp">
+              <span>Flight</span>
+              <strong>${flight.roman}</strong>
+            </div>
+            <div class="card-title-block">
+              <h2>Judge Match Monitor &amp; Barrel Cracker</h2>
+              <div class="card-sub">See Haily &amp; Ryan's 6-bottle picks and trigger reveals live</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pour-totals">
+          <div class="pt-box">
+            <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px;">
+              <span class="pt-who">Haily Match</span>
+              <span class="live-state-pill ${hLocked ? "locked" : "idle"}">${hLocked ? "✓ Locked" : "Waiting"}</span>
+            </div>
+            <div class="pt-num">${hLocked ? `${hfm.hits}/6` : "—"}</div>
+            <div class="pt-sub">${hLocked ? `+${hfm.total} pts${hfm.sweepBonus ? " (Sweep!)" : ""}` : "Not submitted yet"}</div>
+          </div>
+          <div class="pt-box">
+            <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:4px;">
+              <span class="pt-who">Ryan Match</span>
+              <span class="live-state-pill ${rLocked ? "locked" : "idle"}">${rLocked ? "✓ Locked" : "Waiting"}</span>
+            </div>
+            <div class="pt-num">${rLocked ? `${rfm.hits}/6` : "—"}</div>
+            <div class="pt-sub">${rLocked ? `+${rfm.total} pts${rfm.sweepBonus ? " (Sweep!)" : ""}` : "Not submitted yet"}</div>
+          </div>
+        </div>
+
+        ${!allCracked ? `
+          <button class="primary-btn" style="margin-bottom:14px;" data-action="crack-all" data-flight="${flight.id}">
+            🔨 Crack All 6 Flight ${flight.roman} Barrels on Both Phones
+          </button>
+        ` : `
+          <div class="notice-banner" style="margin-bottom:14px;">
+            <span>✓ All 6 Flight ${flight.roman} barrels are cracked and revealed on both phones!</span>
+          </div>
+        `}
+
+        ${flight.pourIds.map(pid => {
+          const pour = D.POURS_BY_ID[pid];
+          const cracked = isBottleCracked(flight.id, pid);
+          const hPickId = hPicks[String(pid)];
+          const rPickId = rPicks[String(pid)];
+          const hHit = hPickId ? hPickId === pour.bottleId : null;
+          const rHit = rPickId ? rPickId === pour.bottleId : null;
+          const hPickName = hPickId && D.BOTTLES_BY_ID[hPickId] ? D.BOTTLES_BY_ID[hPickId].name : "Waiting…";
+          const rPickName = rPickId && D.BOTTLES_BY_ID[rPickId] ? D.BOTTLES_BY_ID[rPickId].name : "Waiting…";
+
+          return `
+            <div class="barrel-reveal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="clue-pill">POUR #${pid} · ${esc(pour.proofDisplay)}</span>
+                ${cracked
+                  ? `<span class="live-state-pill locked">✓ Revealed to Players</span>`
+                  : `<button class="icon-btn" style="border-color:var(--amber);color:var(--amber);" data-action="crack-one" data-flight="${flight.id}" data-pour="${pid}">🔨 Crack Barrel #${pid}</button>`}
+              </div>
+              <div class="bottle-title" style="font-size:18px;">${esc(pour.name)}</div>
+              <div class="bottle-distillery">${esc(pour.distillery)} · $${pour.retailPrice} retail</div>
+              <div class="spec-compare">
+                <div class="guess-pill ${hHit === true ? "hit" : hHit === false ? "miss" : ""}">
+                  <span><b>H:</b> ${esc(hPickName)}</span>
+                  <span class="gp-pts">${hHit === null ? "…" : hHit ? "+3" : "0"}</span>
+                </div>
+                <div class="guess-pill ${rHit === true ? "hit" : rHit === false ? "miss" : ""}">
+                  <span><b>R:</b> ${esc(rPickName)}</span>
+                  <span class="gp-pts">${rHit === null ? "…" : rHit ? "+3" : "0"}</span>
+                </div>
+              </div>
+            </div>`;
+        }).join("")}
+
+        <div class="judge-controls-grid">
+          <button class="secondary-btn" data-action="judge-clear-match" data-flight="${flight.id}" data-player="haily" ${hLocked ? "" : "disabled"}>
+            Clear Haily's Flight ${flight.roman} Board
+          </button>
+          <button class="secondary-btn" data-action="judge-clear-match" data-flight="${flight.id}" data-player="ryan" ${rLocked ? "" : "disabled"}>
+            Clear Ryan's Flight ${flight.roman} Board
+          </button>
+        </div>
+      </section>
+    `;
+  }
+
+  /* ================== PLAYER VIEWS (HAILY & RYAN — STRICTLY BLIND) ================== */
   function renderPourView() {
+    if (isJudge()) return renderJudgePourView();
+
     const pour = D.POURS_BY_ID[state.activePourId];
     const flight = D.FLIGHTS.find(f => f.id === pour.flight);
     const ps = getPourState(pour.id);
@@ -1131,6 +1567,8 @@
   }
 
   function renderFlightMatchView() {
+    if (isJudge()) return renderJudgeMatchView();
+
     const flight = D.FLIGHTS.find(f => f.id === state.flightId);
     const fs = getFlightState(flight.id);
     const matches = fs.matches || {};
@@ -1399,10 +1837,11 @@
     const crackedPours = D.POURS.filter(p => isBottleCracked(p.flight, p.id));
     const winnerId = hTot.total > rTot.total ? "haily" : rTot.total > hTot.total ? "ryan" : null;
 
-    const ranked = crackedPours.map(p => {
+    const visibleForRanking = isJudge() ? D.POURS : crackedPours;
+    const ranked = visibleForRanking.map(p => {
       const ps = getPourState(p.id);
-      const hr = ps.haily?.rating != null ? Number(ps.haily.rating) : null;
-      const rr = ps.ryan?.rating != null ? Number(ps.ryan.rating) : null;
+      const hr = ps.haily?.rating != null && ps.haily?.locked ? Number(ps.haily.rating) : null;
+      const rr = ps.ryan?.rating != null && ps.ryan?.locked ? Number(ps.ryan.rating) : null;
       const vals = [hr, rr].filter(v => v != null);
       const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
       const diff = (hr != null && rr != null) ? Math.abs(hr - rr) : 0;
@@ -1415,9 +1854,9 @@
     const bestValue = [...ranked].filter(x => x.avg > 0 && x.pour.retailPrice <= 50).sort((a, b) => b.avg - a.avg)[0];
 
     const hiProofAvg = pid => {
-      const vals = crackedPours
+      const vals = visibleForRanking
         .filter(p => p.proof > 100)
-        .map(p => getPourState(p.id)[pid]?.rating)
+        .map(p => (getPourState(p.id)[pid]?.locked ? getPourState(p.id)[pid].rating : null))
         .filter(v => v != null)
         .map(Number);
       return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : null;
@@ -1486,24 +1925,46 @@
           </div>
         </div>
 
-        <div class="field-label" style="margin-top:16px;">
-          <strong>Revealed Whiskey Rankings</strong>
-          <span>Combined Rating</span>
-        </div>
-        ${ranked.length === 0 ? `
-          <div style="text-align:center;padding:18px;font-size:13px;color:var(--muted);background:var(--bg-inset);border-radius:12px;border:1px dashed var(--oak-border);">
-            Crack the barrels after Flight I to populate the spoiler-free leaderboard!
+        ${isJudge() ? `
+          <div class="field-label" style="margin-top:16px;">
+            <strong>⚖️ Judge's Master 12-Bottle Cheat Sheet</strong>
+            <span>Tap any pour to inspect</span>
           </div>
-        ` : ranked.map((item, idx) => `
-          <div class="leaderboard-row">
-            <div class="lb-rank">#${idx + 1}</div>
-            <div class="lb-info">
-              <strong>${esc(item.pour.name)}</strong>
-              <span>Pour #${item.pour.id} · ${esc(item.pour.proofDisplay)} · $${item.pour.retailPrice} retail · H: ${item.hr != null ? item.hr.toFixed(1) : "—"} / R: ${item.rr != null ? item.rr.toFixed(1) : "—"}</span>
+          ${D.POURS.map(p => {
+            const ps = getPourState(p.id);
+            const hs = scorePourEntry(p, ps.haily, false);
+            const rs = scorePourEntry(p, ps.ryan, false);
+            return `
+              <div class="judge-cheat-row" data-action="open-pour" data-pour="${p.id}" style="cursor:pointer;">
+                <div style="min-width:0;flex:1;">
+                  <strong style="color:var(--amber);">#${p.id} ${esc(p.name)}</strong>
+                  <div style="font-size:11px;color:var(--muted);">F${p.flight} · ${esc(p.proofDisplay)} · ${esc(optionLabel("mashbill", p.mashbill))} · $${p.retailPrice}/$${p.secondaryPrice}</div>
+                </div>
+                <div style="text-align:right;white-space:nowrap;font-weight:700;color:var(--parchment);">
+                  H: ${ps.haily ? `${hs.total}p` : "—"} · R: ${ps.ryan ? `${rs.total}p` : "—"}
+                </div>
+              </div>`;
+          }).join("")}
+        ` : `
+          <div class="field-label" style="margin-top:16px;">
+            <strong>Revealed Whiskey Rankings</strong>
+            <span>Combined Rating</span>
+          </div>
+          ${ranked.length === 0 ? `
+            <div style="text-align:center;padding:18px;font-size:13px;color:var(--muted);background:var(--bg-inset);border-radius:12px;border:1px dashed var(--oak-border);">
+              Crack the barrels after Flight I to populate the spoiler-free leaderboard!
             </div>
-            <div class="lb-score">${item.avg.toFixed(1)} ★</div>
-          </div>
-        `).join("")}
+          ` : ranked.map((item, idx) => `
+            <div class="leaderboard-row">
+              <div class="lb-rank">#${idx + 1}</div>
+              <div class="lb-info">
+                <strong>${esc(item.pour.name)}</strong>
+                <span>Pour #${item.pour.id} · ${esc(item.pour.proofDisplay)} · $${item.pour.retailPrice} retail · H: ${item.hr != null ? item.hr.toFixed(1) : "—"} / R: ${item.rr != null ? item.rr.toFixed(1) : "—"}</span>
+              </div>
+              <div class="lb-score">${item.avg.toFixed(1)} ★</div>
+            </div>
+          `).join("")}
+        `}
       </section>
     `;
   }
@@ -1525,7 +1986,7 @@
         ${renderNav()}
         ${mainView}
         <footer class="footer-bar">
-          <span>The Rickhouse Blind · 2 Flights of 6</span>
+          <span>The Rickhouse Blind · Judged by Tyler</span>
           <button class="danger-link" data-action="reset-tasting">Reset Tasting</button>
         </footer>
       </div>
@@ -1558,8 +2019,20 @@
     } else if (action === "lock-pour") {
       await lockInPour(Number(el.dataset.pour));
     } else if (action === "force-reveal-pour") {
-      if (confirm("Reveal specs for this pour before the other guy locks in? (Bottle name stays hidden!)")) {
+      if (confirm("Reveal specs for this pour on both Haily & Ryan's phones? (Bottle name stays hidden!)")) {
         await forceRevealPour(Number(el.dataset.pour));
+      }
+    } else if (action === "judge-clear-pour") {
+      const pid = Number(el.dataset.pour);
+      const who = el.dataset.player;
+      if (confirm(`Clear and reopen Pour #${pid} for ${D.PLAYERS[who].name}?`)) {
+        await clearPlayerPour(pid, who);
+      }
+    } else if (action === "judge-clear-match") {
+      const fid = Number(el.dataset.flight);
+      const who = el.dataset.player;
+      if (confirm(`Clear Flight ${fid === 1 ? "I" : "II"} match board for ${D.PLAYERS[who].name}?`)) {
+        await clearPlayerMatch(fid, who);
       }
     } else if (action === "select-slot") {
       state.targetSlotPourId = Number(el.dataset.pour);
@@ -1594,6 +2067,8 @@
       const label = document.getElementById("ratingVal");
       if (label) label.textContent = `${val.toFixed(1)} / 10`;
     }
+    clearTimeout(sliderSyncTimer);
+    sliderSyncTimer = setTimeout(() => syncDraftToFirestore(pourId), 350);
   });
 
   initFirebase();

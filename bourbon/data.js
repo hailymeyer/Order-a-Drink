@@ -29,6 +29,14 @@ window.RICKHOUSE_DATA = (function () {
     }
   };
 
+  const JUDGE = {
+    id: "tyler",
+    name: "Tyler",
+    role: "The Judge",
+    img: "images/tyler-portrait.jpg",
+    tagline: "Pour Master · Live Answer Key & Admin"
+  };
+
   const OPTIONS = {
     proofRange: [
       { id: "under100", label: "Under 100", sub: "< 100 proof" },
@@ -513,6 +521,7 @@ window.RICKHOUSE_DATA = (function () {
     FIREBASE_CONFIG,
     SESSION_PATH,
     PLAYERS,
+    JUDGE,
     OPTIONS,
     SCORING,
     FLIGHTS,
